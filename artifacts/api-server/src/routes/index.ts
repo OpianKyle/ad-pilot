@@ -6,6 +6,7 @@ import assetsRouter from "./assets";
 import metaRouter from "./meta";
 import postsRouter from "./posts";
 import aiCreativeRouter from "./ai-creative";
+import websiteContentRouter from "./website-content";
 
 const router: IRouter = Router();
 
@@ -16,5 +17,6 @@ router.use(metaRouter);
 router.use(assetsRouter);
 router.use(postsRouter);
 router.use(aiCreativeRouter);
+router.use(websiteContentRouter);
 
 export default router;

@@ -844,6 +844,7 @@ export const ListAdpilotCreativesResponse = zod.object({
   "sourceUrl": zod.string().optional(),
   "sourceTitle": zod.string().optional(),
   "sourceExcerpt": zod.string().optional(),
+  "assetId": zod.string().optional(),
   "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
@@ -903,6 +904,7 @@ export const CreateAdpilotCreativesResponse = zod.object({
   "sourceUrl": zod.string().optional(),
   "sourceTitle": zod.string().optional(),
   "sourceExcerpt": zod.string().optional(),
+  "assetId": zod.string().optional(),
   "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
@@ -984,6 +986,7 @@ export const GenerateAdpilotWebsiteDraftResponse = zod.object({
   "sourceUrl": zod.string().optional(),
   "sourceTitle": zod.string().optional(),
   "sourceExcerpt": zod.string().optional(),
+  "assetId": zod.string().optional(),
   "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
@@ -1092,6 +1095,7 @@ export const GetAdpilotCreativeResponse = zod.object({
   "sourceUrl": zod.string().optional(),
   "sourceTitle": zod.string().optional(),
   "sourceExcerpt": zod.string().optional(),
+  "assetId": zod.string().optional(),
   "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
@@ -1104,41 +1108,6 @@ export const GetAdpilotCreativeResponse = zod.object({
   "remoteId": zod.string().nullable(),
   "error": zod.string().nullable()
 }))
-})
-
-
-/**
- * @summary View a generated image belonging to the current workspace
- */
-export const getAdpilotCreativeImagePathIdRegExp = new RegExp('^[a-f0-9]{32}$');
-
-
-export const GetAdpilotCreativeImageParams = zod.object({
-  "id": zod.coerce.string().regex(getAdpilotCreativeImagePathIdRegExp)
-})
-
-export const GetAdpilotCreativeImageResponse = zod.unknown()
-
-
-/**
- * @summary Approve a generated image for the business library
- */
-export const approveAdpilotCreativeImagePathIdRegExp = new RegExp('^[a-f0-9]{32}$');
-
-
-export const ApproveAdpilotCreativeImageParams = zod.object({
-  "id": zod.coerce.string().regex(approveAdpilotCreativeImagePathIdRegExp)
-})
-
-export const ApproveAdpilotCreativeImageBody = zod.object({
-  "rightsConfirmed": zod.boolean()
-})
-
-export const ApproveAdpilotCreativeImageResponse = zod.object({
-  "id": zod.string(),
-  "title": zod.string(),
-  "imageUrl": zod.string(),
-  "createdAt": zod.coerce.date()
 })
 
 
@@ -1193,6 +1162,7 @@ export const UpdateAdpilotCreativeResponse = zod.object({
   "sourceUrl": zod.string().optional(),
   "sourceTitle": zod.string().optional(),
   "sourceExcerpt": zod.string().optional(),
+  "assetId": zod.string().optional(),
   "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
@@ -1205,6 +1175,41 @@ export const UpdateAdpilotCreativeResponse = zod.object({
   "remoteId": zod.string().nullable(),
   "error": zod.string().nullable()
 }))
+})
+
+
+/**
+ * @summary View a generated image belonging to the current workspace
+ */
+export const getAdpilotCreativeImagePathIdRegExp = new RegExp('^[a-f0-9]{32}$');
+
+
+export const GetAdpilotCreativeImageParams = zod.object({
+  "id": zod.coerce.string().regex(getAdpilotCreativeImagePathIdRegExp)
+})
+
+export const GetAdpilotCreativeImageResponse = zod.unknown()
+
+
+/**
+ * @summary Approve a generated image for the business library
+ */
+export const approveAdpilotCreativeImagePathIdRegExp = new RegExp('^[a-f0-9]{32}$');
+
+
+export const ApproveAdpilotCreativeImageParams = zod.object({
+  "id": zod.coerce.string().regex(approveAdpilotCreativeImagePathIdRegExp)
+})
+
+export const ApproveAdpilotCreativeImageBody = zod.object({
+  "rightsConfirmed": zod.boolean()
+})
+
+export const ApproveAdpilotCreativeImageResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "imageUrl": zod.string(),
+  "createdAt": zod.coerce.date()
 })
 
 
@@ -1236,6 +1241,7 @@ export const DuplicateAdpilotCreativeResponse = zod.object({
   "sourceUrl": zod.string().optional(),
   "sourceTitle": zod.string().optional(),
   "sourceExcerpt": zod.string().optional(),
+  "assetId": zod.string().optional(),
   "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
@@ -1298,6 +1304,7 @@ export const ScheduleAdpilotCreativeResponse = zod.object({
   "sourceUrl": zod.string().optional(),
   "sourceTitle": zod.string().optional(),
   "sourceExcerpt": zod.string().optional(),
+  "assetId": zod.string().optional(),
   "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
@@ -1341,6 +1348,7 @@ export const PublishAdpilotCreativeResponse = zod.object({
   "sourceUrl": zod.string().optional(),
   "sourceTitle": zod.string().optional(),
   "sourceExcerpt": zod.string().optional(),
+  "assetId": zod.string().optional(),
   "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),

@@ -1,6 +1,7 @@
 import app from "./app";
 import { logger } from "./lib/logger";
 import { startMetaPublisherWorker } from "./lib/meta-publisher";
+import { startWebsiteCreativeWorker } from "./lib/website-creative-worker";
 
 const rawPort = process.env["PORT"];
 
@@ -24,4 +25,5 @@ app.listen(port, (err) => {
 
   logger.info({ port }, "Server listening");
   startMetaPublisherWorker();
+  startWebsiteCreativeWorker();
 });

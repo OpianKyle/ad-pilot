@@ -21,6 +21,7 @@ export interface CreativeContent {
   sourceUrl?: string;
   sourceTitle?: string;
   sourceExcerpt?: string;
+  assetId?: string;
   sourcePages?: string[];
   [key: string]: unknown;
  }

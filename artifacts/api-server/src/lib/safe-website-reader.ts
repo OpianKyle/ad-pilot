@@ -90,18 +90,18 @@ export function normalizeWebsiteUrl(value: string): URL {
 }
 
 async function resolvePublicIpv4(hostname: string): Promise<string[]> {
-  let records: Awaited<ReturnType<typeof dnsLookup>>;
+  let addresses: string[];
   try {
-    records = await dnsLookup(hostname, {
+    const records = await dnsLookup(hostname, {
       family: 4,
       all: true,
       verbatim: true,
     });
+    addresses = records.map((record) => record.address);
   } catch {
     throw new WebsiteReadError("The website address could not be resolved publicly.");
   }
 
-  const addresses = records.map((record) => record.address);
   if (!addresses.length || addresses.some((address) => !isPublicIpv4(address))) {
     throw new WebsiteReadError("The website must resolve only to public network addresses.");
   }

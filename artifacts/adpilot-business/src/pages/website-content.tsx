@@ -20,7 +20,7 @@ import {
   useUpdateAdpilotCreative,
 } from '@workspace/api-client-react';
 import type { Creative, CreativeEditInput, WebsiteSourceInput } from '@workspace/api-client-react';
-import type { ApprovedAiCreative } from '@/lib/creative-handoff';
+import { toApprovedAiCreative, type ApprovedAiCreative } from '@/lib/creative-handoff';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -186,11 +186,7 @@ export default function WebsiteContentPage({ onApproved }: { onApproved: (draft:
       return;
     }
     setPageError(''); setNotice('');
-    onApproved({
-      caption: draft.instagram || draft.facebook,
-      hashtags: draft.hashtags,
-      assetId,
-    });
+    onApproved(toApprovedAiCreative(draft, assetId));
   }
 
   if (source.isLoading || creatives.isLoading) return (

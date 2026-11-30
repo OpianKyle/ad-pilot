@@ -514,6 +514,25 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Creative"
+    patch:
+      operationId: updateAdpilotCreative
+      tags: [adpilot]
+      summary: Edit a ready creative's copy
+      parameters:
+        - $ref: "#/components/parameters/AdpilotId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreativeEditInput"
+      responses:
+        "200":
+          description: Creative updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Creative"
   /adpilot/creatives/{id}/image:
     get:
       operationId: getAdpilotCreativeImage
@@ -553,25 +572,6 @@ paths:
                 $ref: "#/components/schemas/MediaAsset"
         "404":
           description: Creative not found
-    patch:
-      operationId: updateAdpilotCreative
-      tags: [adpilot]
-      summary: Edit a ready creative's copy
-      parameters:
-        - $ref: "#/components/parameters/AdpilotId"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/CreativeEditInput"
-      responses:
-        "200":
-          description: Creative updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Creative"
   /adpilot/creatives/{id}/duplicate:
     post:
       operationId: duplicateAdpilotCreative
@@ -1439,6 +1439,8 @@ components:
         sourceTitle:
           type: string
         sourceExcerpt:
+          type: string
+        assetId:
           type: string
         sourcePages:
           type: array

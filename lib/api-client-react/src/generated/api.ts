@@ -2954,6 +2954,95 @@ export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpil
 
 
 
+export const getUpdateAdpilotCreativeUrl = (id: string,) => {
+
+
+
+
+  return `/api/adpilot/creatives/${id}`
+}
+
+/**
+ * @summary Edit a ready creative's copy
+ */
+export const updateAdpilotCreative = async (id: string,
+    creativeEditInput: CreativeEditInput, options?: Parameters<typeof customFetch>[1]): Promise<Creative> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Creative>(getUpdateAdpilotCreativeUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(creativeEditInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAdpilotCreativeMutationKey = () => ['updateAdpilotCreative'] as const;
+
+export const getUpdateAdpilotCreativeMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdpilotCreative>>, TError,UpdateAdpilotCreativeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAdpilotCreative>>, TError,UpdateAdpilotCreativeMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAdpilotCreativeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdpilotCreative>>, UpdateAdpilotCreativeMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateAdpilotCreative(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAdpilotCreativeMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdpilotCreative>>>
+    export type UpdateAdpilotCreativeMutationBody = BodyType<CreativeEditInput>
+    export type UpdateAdpilotCreativeMutationError = ErrorType<unknown>
+    export type UpdateAdpilotCreativeMutationVariables = {id: string;data: BodyType<CreativeEditInput>}
+
+    /**
+ * @summary Edit a ready creative's copy
+ */
+export const useUpdateAdpilotCreative = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdpilotCreative>>, TError,UpdateAdpilotCreativeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAdpilotCreative>>,
+        TError,
+        UpdateAdpilotCreativeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAdpilotCreativeMutationOptions(options), queryClient);
+    }
+
 export const getGetAdpilotCreativeImageUrl = (id: string,) => {
 
 
@@ -3142,95 +3231,6 @@ export const useApproveAdpilotCreativeImage = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getApproveAdpilotCreativeImageMutationOptions(options), queryClient);
-    }
-
-export const getUpdateAdpilotCreativeUrl = (id: string,) => {
-
-
-
-
-  return `/api/adpilot/creatives/${id}/approve-image`
-}
-
-/**
- * @summary Edit a ready creative's copy
- */
-export const updateAdpilotCreative = async (id: string,
-    creativeEditInput: CreativeEditInput, options?: Parameters<typeof customFetch>[1]): Promise<Creative> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customFetch<Creative>(getUpdateAdpilotCreativeUrl(id),
-  {
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(creativeEditInput)
-  }
-);}
-
-
-
-
-
-export const getUpdateAdpilotCreativeMutationKey = () => ['updateAdpilotCreative'] as const;
-
-export const getUpdateAdpilotCreativeMutationOptions = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdpilotCreative>>, TError,UpdateAdpilotCreativeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateAdpilotCreative>>, TError,UpdateAdpilotCreativeMutationVariables, TContext> => {
-
-const mutationKey = getUpdateAdpilotCreativeMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAdpilotCreative>>, UpdateAdpilotCreativeMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  updateAdpilotCreative(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UpdateAdpilotCreativeMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdpilotCreative>>>
-    export type UpdateAdpilotCreativeMutationBody = BodyType<CreativeEditInput>
-    export type UpdateAdpilotCreativeMutationError = ErrorType<unknown>
-    export type UpdateAdpilotCreativeMutationVariables = {id: string;data: BodyType<CreativeEditInput>}
-
-    /**
- * @summary Edit a ready creative's copy
- */
-export const useUpdateAdpilotCreative = <TError = ErrorType<unknown>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdpilotCreative>>, TError,UpdateAdpilotCreativeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof updateAdpilotCreative>>,
-        TError,
-        UpdateAdpilotCreativeMutationVariables,
-        TContext
-      > => {
-      return useMutation(getUpdateAdpilotCreativeMutationOptions(options), queryClient);
     }
 
 export const getDuplicateAdpilotCreativeUrl = (id: string,) => {
