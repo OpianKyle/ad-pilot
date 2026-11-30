@@ -85,16 +85,54 @@ function websiteUrlFromSnapshot(snapshot: unknown): string {
   return normalizeWebsiteUrl(config.websiteUrl).href;
 }
 
-function publicGenerationError(error: unknown): string {
-  if (error instanceof WebsiteReadError) return error.message;
-  if (error && typeof error === "object" && "status" in error && error.status === 503 && "message" in error && typeof error.message === "string") {
-    return error.message.slice(0, 1000);
-  }
-  return "The website draft could not be generated. Check the website and provider setup, then try again.";
+type DraftGenerationStage = "website" | "copy" | "image" | "storage";
+
+function errorStatus(error: unknown): number | undefined {
+  if (!error || typeof error !== "object" || !("status" in error)) return undefined;
+  const status = Number(error.status);
+  return Number.isInteger(status) ? status : undefined;
 }
 
-async function failDraft(draft: QueuedCreativeRow, error: unknown): Promise<void> {
-  const message = publicGenerationError(error);
+function publicGenerationError(error: unknown, stage: DraftGenerationStage): string {
+  if (error instanceof WebsiteReadError) return error.message;
+  const status = errorStatus(error);
+  if (status === 503 && error instanceof Error && /is not configured\.$/.test(error.message)) {
+    return error.message;
+  }
+  if (status === 400 || status === 401 || status === 403) {
+    if (stage === "copy") return "Gemini rejected the request. Check the API key and model access, then try again.";
+    if (stage === "image") return "Cloudflare rejected image generation. Check the account and Workers AI token permissions, then try again.";
+    if (stage === "storage") return "Private image storage rejected the upload. Check its access settings, then try again.";
+  }
+  if (status === 429) {
+    if (stage === "copy") return "Gemini rate limit or quota reached. Try again later.";
+    if (stage === "image") return "Cloudflare image-generation rate limit or quota reached. Try again later.";
+    return "A provider rate limit or quota was reached. Try again later.";
+  }
+  if (status !== undefined && status >= 500) {
+    return "A generation service is temporarily unavailable. Try again later.";
+  }
+  if (error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name)) {
+    return "Draft generation timed out. Try again.";
+  }
+  if (stage === "copy") {
+    return "Gemini could not create the draft copy. Check Gemini access and try again.";
+  }
+  if (stage === "image") {
+    return "Cloudflare could not create the draft image. Check Workers AI access and try again.";
+  }
+  if (stage === "storage") {
+    return "The draft image could not be saved. Check private App Storage settings and try again.";
+  }
+  return "The website draft could not be generated. Check the website and try again.";
+}
+
+async function failDraft(
+  draft: QueuedCreativeRow,
+  error: unknown,
+  stage: DraftGenerationStage,
+): Promise<void> {
+  const message = publicGenerationError(error, stage);
   await getMysqlPool().execute(
     `UPDATE adpilot_creatives
      SET status = 'failed', error = ?
@@ -105,7 +143,9 @@ async function failDraft(draft: QueuedCreativeRow, error: unknown): Promise<void
     {
       draftId: draft.id,
       businessId: draft.businessId,
+      stage,
       errorType: error instanceof Error ? error.name : "unknown",
+      errorStatus: errorStatus(error),
     },
     "Website draft generation failed",
   );
@@ -113,11 +153,15 @@ async function failDraft(draft: QueuedCreativeRow, error: unknown): Promise<void
 
 async function generateDraft(draft: QueuedCreativeRow): Promise<void> {
   let imagePath: string | undefined;
+  let stage: DraftGenerationStage = "website";
   try {
     const websiteUrl = websiteUrlFromSnapshot(draft.configSnapshot);
     const evidence: WebsiteEvidence = await readPublicWebsite(websiteUrl);
+    stage = "copy";
     const copy = await generateWebsiteSocialCopy(evidence);
+    stage = "image";
     const image = await generateAdpilotSocialImage(copy.imagePrompt);
+    stage = "storage";
     imagePath = createPrivateObjectPath("drafts", `${draft.id}.jpg`);
     await savePrivateObject(imagePath, image, "image/jpeg");
     const content = buildWebsiteCreativeContent(evidence, copy);
@@ -138,7 +182,7 @@ async function generateDraft(draft: QueuedCreativeRow): Promise<void> {
   } catch (error) {
     if (imagePath) await deletePrivateObject(imagePath).catch(() => undefined);
     try {
-      await failDraft(draft, error);
+      await failDraft(draft, error, stage);
     } catch (updateError) {
       logger.error(
         {

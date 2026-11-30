@@ -131,6 +131,29 @@ async function findCreative(id: string, businessId: number): Promise<CreativeRow
   return rows[0];
 }
 
+async function respondWithDailyDraft(
+  res: Response,
+  existing: CreativeRow,
+  businessId: number,
+): Promise<void> {
+  if (existing.status === "failed") {
+    await getMysqlPool().execute(
+      `UPDATE adpilot_creatives
+       SET status = 'queued', error = NULL
+       WHERE id = ? AND business_id = ? AND daily_slot IS NOT NULL AND status = 'failed'`,
+      [existing.id, businessId],
+    );
+  }
+
+  const current = await findCreative(existing.id, businessId);
+  if (!current) {
+    res.status(500).json({ error: "The existing website draft could not be loaded." });
+    return;
+  }
+  const status = current.status === "queued" || current.status === "generating" ? 202 : 409;
+  res.status(status).json(GenerateAdpilotWebsiteDraftResponse.parse(toCreative(current)));
+}
+
 function toMediaAsset(row: MediaRow) {
   return {
     id: row.id,
@@ -302,7 +325,8 @@ router.post("/adpilot/website-source/generate", async (req, res): Promise<void> 
     const { date } = getLocalSchedule(source.timezone);
     const dailySlot = `website:${date}`;
     const [existingRows] = await getMysqlPool().execute<CreativeRow[]>(
-      `SELECT id, status, content, image_path AS imagePath, error,
+      `SELECT id, status, content, config_snapshot AS configSnapshot,
+              image_path AS imagePath, error,
               scheduled_at AS scheduledAt, created_at AS createdAt
        FROM adpilot_creatives
        WHERE business_id = ? AND daily_slot = ?
@@ -310,7 +334,7 @@ router.post("/adpilot/website-source/generate", async (req, res): Promise<void> 
       [context.user.businessId, dailySlot],
     );
     if (existingRows[0]) {
-      res.status(409).json(GenerateAdpilotWebsiteDraftResponse.parse(toCreative(existingRows[0])));
+      await respondWithDailyDraft(res, existingRows[0], context.user.businessId);
       return;
     }
 
@@ -343,7 +367,8 @@ router.post("/adpilot/website-source/generate", async (req, res): Promise<void> 
       const code = error && typeof error === "object" && "code" in error ? error.code : undefined;
       if (code !== "ER_DUP_ENTRY") throw error;
       const [racedRows] = await getMysqlPool().execute<CreativeRow[]>(
-        `SELECT id, status, content, image_path AS imagePath, error,
+        `SELECT id, status, content, config_snapshot AS configSnapshot,
+                image_path AS imagePath, error,
                 scheduled_at AS scheduledAt, created_at AS createdAt
          FROM adpilot_creatives
          WHERE business_id = ? AND daily_slot = ?
@@ -351,7 +376,7 @@ router.post("/adpilot/website-source/generate", async (req, res): Promise<void> 
         [context.user.businessId, dailySlot],
       );
       if (!racedRows[0]) throw error;
-      res.status(409).json(GenerateAdpilotWebsiteDraftResponse.parse(toCreative(racedRows[0])));
+      await respondWithDailyDraft(res, racedRows[0], context.user.businessId);
       return;
     }
     const created = await findCreative(id, context.user.businessId);
