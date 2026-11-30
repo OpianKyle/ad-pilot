@@ -19,6 +19,19 @@ const statements = [
     updated_by BIGINT UNSIGNED NULL,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS adpilot_website_sources (
+    business_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+    website_url VARCHAR(2048) NOT NULL,
+    daily_enabled TINYINT(1) NOT NULL DEFAULT 0,
+    timezone VARCHAR(80) NOT NULL DEFAULT 'UTC',
+    daily_time CHAR(5) NOT NULL DEFAULT '09:00',
+    permission_confirmed_at DATETIME NOT NULL,
+    cost_acknowledged_at DATETIME NULL,
+    updated_by BIGINT UNSIGNED NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_adpilot_website_sources_daily (daily_enabled, daily_time)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
   `CREATE TABLE IF NOT EXISTS adpilot_provider_vault (
     business_id BIGINT UNSIGNED NOT NULL,
     provider VARCHAR(24) NOT NULL,

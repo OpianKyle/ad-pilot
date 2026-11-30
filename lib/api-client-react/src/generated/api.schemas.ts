@@ -451,6 +451,8 @@ export interface CreativeEditInput {
   facebook?: string;
   /** @maxLength 2200 */
   instagram?: string;
+  /** @maxLength 1000 */
+  hashtags?: string;
   /** @maxLength 2900 */
   linkedin?: string;
   /** @maxLength 1000 */
@@ -466,6 +468,13 @@ export interface CreativeContent {
   direction?: string;
   directionLabel?: string;
   imageFormat?: string;
+  hashtags?: string;
+  imagePrompt?: string;
+  websiteUrl?: string;
+  sourceUrl?: string;
+  sourceTitle?: string;
+  sourceExcerpt?: string;
+  sourcePages?: string[];
   [key: string]: unknown;
  }
 
@@ -524,6 +533,37 @@ export interface CreativeList {
 
 export interface ScheduleInput {
   scheduledAt: string;
+}
+
+export interface WebsiteSourceInput {
+  /** @maxLength 2048 */
+  websiteUrl: string;
+  dailyEnabled: boolean;
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  timezone: string;
+  /** @pattern ^([01][0-9]|2[0-3]):[0-5][0-9]$ */
+  dailyTime: string;
+  permissionConfirmed: boolean;
+  costAcknowledged: boolean;
+}
+
+export interface WebsiteSource {
+  websiteUrl: string;
+  dailyEnabled: boolean;
+  timezone: string;
+  dailyTime: string;
+  updatedAt: string;
+}
+
+export interface WebsiteSourceResponse {
+  websiteSource: WebsiteSource | null;
+}
+
+export interface CreativeImageApprovalInput {
+  rightsConfirmed: boolean;
 }
 
 export interface BriefInput {

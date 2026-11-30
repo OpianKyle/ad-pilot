@@ -13,6 +13,8 @@ export interface CreativeEditInput {
   facebook?: string;
   /** @maxLength 2200 */
   instagram?: string;
+  /** @maxLength 1000 */
+  hashtags?: string;
   /** @maxLength 2900 */
   linkedin?: string;
   /** @maxLength 1000 */

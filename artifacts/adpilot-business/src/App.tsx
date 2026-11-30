@@ -19,6 +19,7 @@ import NotFound from '@/pages/not-found';
 import PreviewWorkspace from '@/pages/preview-workspace';
 import MetaChannelsPage from '@/pages/meta-channels';
 import PublishingPlannerPage from '@/pages/publishing-planner';
+import WebsiteContentPage from '@/pages/website-content';
 import type { ApprovedAiCreative } from '@/lib/creative-handoff';
 import { workspaceSections } from '@/lib/workspace-sections';
 import {
@@ -222,6 +223,9 @@ function AppFrame() {
                 </Route>
                 <Route path="/planner">
                   {current.isLoading ? <WorkspaceLoading /> : user ? <PublishingPlannerPage initialAiDraft={plannerDraft} onInitialAiDraftLoaded={clearPlannerDraft} /> : <Unauthenticated currentError={current.isError && httpStatus(current.error) !== 401 ? messageFrom(current.error, 'We couldn’t check your session. Please sign in to continue.') : null} />}
+                </Route>
+                <Route path="/studio">
+                  {current.isLoading ? <WorkspaceLoading /> : user ? <WebsiteContentPage onApproved={handleAiCreativeApproved} /> : <Unauthenticated currentError={current.isError && httpStatus(current.error) !== 401 ? messageFrom(current.error, 'We couldn’t check your session. Please sign in to continue.') : null} />}
                 </Route>
                 <Route>
                   {current.isLoading ? (

@@ -413,6 +413,53 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CreativeList"
+  /adpilot/website-source:
+    get:
+      operationId: getAdpilotWebsiteSource
+      tags: [adpilot]
+      summary: Get the current business's website content settings
+      responses:
+        "200":
+          description: Website settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebsiteSourceResponse"
+    put:
+      operationId: saveAdpilotWebsiteSource
+      tags: [adpilot]
+      summary: Save a website and its daily draft schedule
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WebsiteSourceInput"
+      responses:
+        "200":
+          description: Website settings saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WebsiteSourceResponse"
+  /adpilot/website-source/generate:
+    post:
+      operationId: generateAdpilotWebsiteDraft
+      tags: [adpilot]
+      summary: Queue today's website-based social draft
+      responses:
+        "202":
+          description: Draft queued for generation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Creative"
+        "409":
+          description: Today's draft already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Creative"
   /adpilot/ai/copy:
     post:
       operationId: generateAdpilotAiCopy
@@ -467,6 +514,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Creative"
+  /adpilot/creatives/{id}/image:
+    get:
+      operationId: getAdpilotCreativeImage
+      tags: [adpilot]
+      summary: View a generated image belonging to the current workspace
+      parameters:
+        - $ref: "#/components/parameters/AdpilotId"
+      responses:
+        "200":
+          description: Generated image bytes
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Creative image not found
+  /adpilot/creatives/{id}/approve-image:
+    post:
+      operationId: approveAdpilotCreativeImage
+      tags: [adpilot]
+      summary: Approve a generated image for the business library
+      parameters:
+        - $ref: "#/components/parameters/AdpilotId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreativeImageApprovalInput"
+      responses:
+        "200":
+          description: Approved image added to the business photo library
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MediaAsset"
         "404":
           description: Creative not found
     patch:
@@ -1316,6 +1400,9 @@ components:
         instagram:
           type: string
           maxLength: 2200
+        hashtags:
+          type: string
+          maxLength: 1000
         linkedin:
           type: string
           maxLength: 2900
@@ -1341,6 +1428,22 @@ components:
           type: string
         imageFormat:
           type: string
+        hashtags:
+          type: string
+        imagePrompt:
+          type: string
+        websiteUrl:
+          type: string
+        sourceUrl:
+          type: string
+        sourceTitle:
+          type: string
+        sourceExcerpt:
+          type: string
+        sourcePages:
+          type: array
+          items:
+            type: string
       additionalProperties: true
     Creative:
       type: object
@@ -1397,6 +1500,57 @@ components:
           type: string
           format: date-time
       required: [scheduledAt]
+    WebsiteSourceInput:
+      type: object
+      properties:
+        websiteUrl:
+          type: string
+          format: uri
+          maxLength: 2048
+        dailyEnabled:
+          type: boolean
+        timezone:
+          type: string
+          minLength: 1
+          maxLength: 80
+        dailyTime:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+        permissionConfirmed:
+          type: boolean
+        costAcknowledged:
+          type: boolean
+      required: [websiteUrl, dailyEnabled, timezone, dailyTime, permissionConfirmed, costAcknowledged]
+    WebsiteSource:
+      type: object
+      properties:
+        websiteUrl:
+          type: string
+          format: uri
+        dailyEnabled:
+          type: boolean
+        timezone:
+          type: string
+        dailyTime:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+      required: [websiteUrl, dailyEnabled, timezone, dailyTime, updatedAt]
+    WebsiteSourceResponse:
+      type: object
+      properties:
+        websiteSource:
+          anyOf:
+            - $ref: "#/components/schemas/WebsiteSource"
+            - type: "null"
+      required: [websiteSource]
+    CreativeImageApprovalInput:
+      type: object
+      properties:
+        rightsConfirmed:
+          type: boolean
+      required: [rightsConfirmed]
     BriefInput:
       type: object
       properties:

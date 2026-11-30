@@ -47,6 +47,7 @@ import type {
   Creative,
   CreativeCreateInput,
   CreativeEditInput,
+  CreativeImageApprovalInput,
   CreativeList,
   CsrfToken,
   DashboardSummary,
@@ -76,7 +77,9 @@ import type {
   ScheduleInput,
   ScheduledPost,
   ScheduledPostInput,
-  ScheduledPostList
+  ScheduledPostList,
+  WebsiteSourceInput,
+  WebsiteSourceResponse
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -2411,6 +2414,269 @@ export const useCreateAdpilotCreatives = <TError = ErrorType<unknown>,
       return useMutation(getCreateAdpilotCreativesMutationOptions(options), queryClient);
     }
 
+export const getGetAdpilotWebsiteSourceUrl = () => {
+
+
+
+
+  return `/api/adpilot/website-source`
+}
+
+/**
+ * @summary Get the current business's website content settings
+ */
+export const getAdpilotWebsiteSource = async ( options?: Parameters<typeof customFetch>[1]): Promise<WebsiteSourceResponse> => {
+
+  return customFetch<WebsiteSourceResponse>(getGetAdpilotWebsiteSourceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdpilotWebsiteSourceQueryKey = () => {
+    return [
+    `/api/adpilot/website-source`
+    ] as const;
+    }
+
+
+export const getGetAdpilotWebsiteSourceQueryOptions = <TData = Awaited<ReturnType<typeof getAdpilotWebsiteSource>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotWebsiteSource>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdpilotWebsiteSourceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdpilotWebsiteSource>>> = ({ signal }) => getAdpilotWebsiteSource({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdpilotWebsiteSource>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdpilotWebsiteSourceQueryResult = NonNullable<Awaited<ReturnType<typeof getAdpilotWebsiteSource>>>
+export type GetAdpilotWebsiteSourceQueryError = ErrorType<unknown>
+
+
+export function useGetAdpilotWebsiteSource<TData = Awaited<ReturnType<typeof getAdpilotWebsiteSource>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotWebsiteSource>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdpilotWebsiteSource>>,
+          TError,
+          Awaited<ReturnType<typeof getAdpilotWebsiteSource>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdpilotWebsiteSource<TData = Awaited<ReturnType<typeof getAdpilotWebsiteSource>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotWebsiteSource>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdpilotWebsiteSource>>,
+          TError,
+          Awaited<ReturnType<typeof getAdpilotWebsiteSource>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdpilotWebsiteSource<TData = Awaited<ReturnType<typeof getAdpilotWebsiteSource>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotWebsiteSource>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get the current business's website content settings
+ */
+
+export function useGetAdpilotWebsiteSource<TData = Awaited<ReturnType<typeof getAdpilotWebsiteSource>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotWebsiteSource>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdpilotWebsiteSourceQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveAdpilotWebsiteSourceUrl = () => {
+
+
+
+
+  return `/api/adpilot/website-source`
+}
+
+/**
+ * @summary Save a website and its daily draft schedule
+ */
+export const saveAdpilotWebsiteSource = async (websiteSourceInput: WebsiteSourceInput, options?: Parameters<typeof customFetch>[1]): Promise<WebsiteSourceResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<WebsiteSourceResponse>(getSaveAdpilotWebsiteSourceUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(websiteSourceInput)
+  }
+);}
+
+
+
+
+
+export const getSaveAdpilotWebsiteSourceMutationKey = () => ['saveAdpilotWebsiteSource'] as const;
+
+export const getSaveAdpilotWebsiteSourceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAdpilotWebsiteSource>>, TError,SaveAdpilotWebsiteSourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveAdpilotWebsiteSource>>, TError,SaveAdpilotWebsiteSourceMutationVariables, TContext> => {
+
+const mutationKey = getSaveAdpilotWebsiteSourceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveAdpilotWebsiteSource>>, SaveAdpilotWebsiteSourceMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveAdpilotWebsiteSource(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveAdpilotWebsiteSourceMutationResult = NonNullable<Awaited<ReturnType<typeof saveAdpilotWebsiteSource>>>
+    export type SaveAdpilotWebsiteSourceMutationBody = BodyType<WebsiteSourceInput>
+    export type SaveAdpilotWebsiteSourceMutationError = ErrorType<unknown>
+    export type SaveAdpilotWebsiteSourceMutationVariables = {data: BodyType<WebsiteSourceInput>}
+
+    /**
+ * @summary Save a website and its daily draft schedule
+ */
+export const useSaveAdpilotWebsiteSource = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAdpilotWebsiteSource>>, TError,SaveAdpilotWebsiteSourceMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveAdpilotWebsiteSource>>,
+        TError,
+        SaveAdpilotWebsiteSourceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveAdpilotWebsiteSourceMutationOptions(options), queryClient);
+    }
+
+export const getGenerateAdpilotWebsiteDraftUrl = () => {
+
+
+
+
+  return `/api/adpilot/website-source/generate`
+}
+
+/**
+ * @summary Queue today's website-based social draft
+ */
+export const generateAdpilotWebsiteDraft = async ( options?: Parameters<typeof customFetch>[1]): Promise<Creative> => {
+
+  return customFetch<Creative>(getGenerateAdpilotWebsiteDraftUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getGenerateAdpilotWebsiteDraftMutationKey = () => ['generateAdpilotWebsiteDraft'] as const;
+
+export const getGenerateAdpilotWebsiteDraftMutationOptions = <TError = ErrorType<Creative>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateAdpilotWebsiteDraft>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof generateAdpilotWebsiteDraft>>, TError,void, TContext> => {
+
+const mutationKey = getGenerateAdpilotWebsiteDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof generateAdpilotWebsiteDraft>>, void> = () => {
+
+
+          return  generateAdpilotWebsiteDraft(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GenerateAdpilotWebsiteDraftMutationResult = NonNullable<Awaited<ReturnType<typeof generateAdpilotWebsiteDraft>>>
+
+    export type GenerateAdpilotWebsiteDraftMutationError = ErrorType<Creative>
+
+
+    /**
+ * @summary Queue today's website-based social draft
+ */
+export const useGenerateAdpilotWebsiteDraft = <TError = ErrorType<Creative>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof generateAdpilotWebsiteDraft>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof generateAdpilotWebsiteDraft>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getGenerateAdpilotWebsiteDraftMutationOptions(options), queryClient);
+    }
+
 export const getGenerateAdpilotAiCopyUrl = () => {
 
 
@@ -2620,7 +2886,7 @@ export const getGetAdpilotCreativeQueryKey = (id: string,) => {
     }
 
 
-export const getGetAdpilotCreativeQueryOptions = <TData = Awaited<ReturnType<typeof getAdpilotCreative>>, TError = ErrorType<void>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotCreative>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+export const getGetAdpilotCreativeQueryOptions = <TData = Awaited<ReturnType<typeof getAdpilotCreative>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotCreative>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -2639,10 +2905,10 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetAdpilotCreativeQueryResult = NonNullable<Awaited<ReturnType<typeof getAdpilotCreative>>>
-export type GetAdpilotCreativeQueryError = ErrorType<void>
+export type GetAdpilotCreativeQueryError = ErrorType<unknown>
 
 
-export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpilotCreative>>, TError = ErrorType<void>>(
+export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpilotCreative>>, TError = ErrorType<unknown>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotCreative>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdpilotCreative>>,
@@ -2652,7 +2918,7 @@ export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpil
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpilotCreative>>, TError = ErrorType<void>>(
+export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpilotCreative>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotCreative>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getAdpilotCreative>>,
@@ -2662,7 +2928,7 @@ export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpil
       >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpilotCreative>>, TError = ErrorType<void>>(
+export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpilotCreative>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotCreative>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -2670,7 +2936,7 @@ export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpil
  * @summary Get one creative from the current workspace
  */
 
-export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpilotCreative>>, TError = ErrorType<void>>(
+export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpilotCreative>>, TError = ErrorType<unknown>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotCreative>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -2688,12 +2954,202 @@ export function useGetAdpilotCreative<TData = Awaited<ReturnType<typeof getAdpil
 
 
 
+export const getGetAdpilotCreativeImageUrl = (id: string,) => {
+
+
+
+
+  return `/api/adpilot/creatives/${id}/image`
+}
+
+/**
+ * @summary View a generated image belonging to the current workspace
+ */
+export const getAdpilotCreativeImage = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<Blob> => {
+
+  return customFetch<Blob>(getGetAdpilotCreativeImageUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdpilotCreativeImageQueryKey = (id: string,) => {
+    return [
+    `/api/adpilot/creatives/${id}/image`
+    ] as const;
+    }
+
+
+export const getGetAdpilotCreativeImageQueryOptions = <TData = Awaited<ReturnType<typeof getAdpilotCreativeImage>>, TError = ErrorType<void>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotCreativeImage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdpilotCreativeImageQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdpilotCreativeImage>>> = ({ signal }) => getAdpilotCreativeImage(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdpilotCreativeImage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAdpilotCreativeImageQueryResult = NonNullable<Awaited<ReturnType<typeof getAdpilotCreativeImage>>>
+export type GetAdpilotCreativeImageQueryError = ErrorType<void>
+
+
+export function useGetAdpilotCreativeImage<TData = Awaited<ReturnType<typeof getAdpilotCreativeImage>>, TError = ErrorType<void>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotCreativeImage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdpilotCreativeImage>>,
+          TError,
+          Awaited<ReturnType<typeof getAdpilotCreativeImage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdpilotCreativeImage<TData = Awaited<ReturnType<typeof getAdpilotCreativeImage>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotCreativeImage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAdpilotCreativeImage>>,
+          TError,
+          Awaited<ReturnType<typeof getAdpilotCreativeImage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAdpilotCreativeImage<TData = Awaited<ReturnType<typeof getAdpilotCreativeImage>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotCreativeImage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary View a generated image belonging to the current workspace
+ */
+
+export function useGetAdpilotCreativeImage<TData = Awaited<ReturnType<typeof getAdpilotCreativeImage>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAdpilotCreativeImage>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAdpilotCreativeImageQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getApproveAdpilotCreativeImageUrl = (id: string,) => {
+
+
+
+
+  return `/api/adpilot/creatives/${id}/approve-image`
+}
+
+/**
+ * @summary Approve a generated image for the business library
+ */
+export const approveAdpilotCreativeImage = async (id: string,
+    creativeImageApprovalInput: CreativeImageApprovalInput, options?: Parameters<typeof customFetch>[1]): Promise<MediaAsset> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<MediaAsset>(getApproveAdpilotCreativeImageUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(creativeImageApprovalInput)
+  }
+);}
+
+
+
+
+
+export const getApproveAdpilotCreativeImageMutationKey = () => ['approveAdpilotCreativeImage'] as const;
+
+export const getApproveAdpilotCreativeImageMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveAdpilotCreativeImage>>, TError,ApproveAdpilotCreativeImageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof approveAdpilotCreativeImage>>, TError,ApproveAdpilotCreativeImageMutationVariables, TContext> => {
+
+const mutationKey = getApproveAdpilotCreativeImageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof approveAdpilotCreativeImage>>, ApproveAdpilotCreativeImageMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  approveAdpilotCreativeImage(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ApproveAdpilotCreativeImageMutationResult = NonNullable<Awaited<ReturnType<typeof approveAdpilotCreativeImage>>>
+    export type ApproveAdpilotCreativeImageMutationBody = BodyType<CreativeImageApprovalInput>
+    export type ApproveAdpilotCreativeImageMutationError = ErrorType<void>
+    export type ApproveAdpilotCreativeImageMutationVariables = {id: string;data: BodyType<CreativeImageApprovalInput>}
+
+    /**
+ * @summary Approve a generated image for the business library
+ */
+export const useApproveAdpilotCreativeImage = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof approveAdpilotCreativeImage>>, TError,ApproveAdpilotCreativeImageMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof approveAdpilotCreativeImage>>,
+        TError,
+        ApproveAdpilotCreativeImageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getApproveAdpilotCreativeImageMutationOptions(options), queryClient);
+    }
+
 export const getUpdateAdpilotCreativeUrl = (id: string,) => {
 
 
 
 
-  return `/api/adpilot/creatives/${id}`
+  return `/api/adpilot/creatives/${id}/approve-image`
 }
 
 /**

@@ -15,5 +15,12 @@ export interface CreativeContent {
   direction?: string;
   directionLabel?: string;
   imageFormat?: string;
+  hashtags?: string;
+  imagePrompt?: string;
+  websiteUrl?: string;
+  sourceUrl?: string;
+  sourceTitle?: string;
+  sourceExcerpt?: string;
+  sourcePages?: string[];
   [key: string]: unknown;
  }

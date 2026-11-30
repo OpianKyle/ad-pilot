@@ -837,7 +837,14 @@ export const ListAdpilotCreativesResponse = zod.object({
   "altText": zod.string().optional(),
   "direction": zod.string().optional(),
   "directionLabel": zod.string().optional(),
-  "imageFormat": zod.string().optional()
+  "imageFormat": zod.string().optional(),
+  "hashtags": zod.string().optional(),
+  "imagePrompt": zod.string().optional(),
+  "websiteUrl": zod.string().optional(),
+  "sourceUrl": zod.string().optional(),
+  "sourceTitle": zod.string().optional(),
+  "sourceExcerpt": zod.string().optional(),
+  "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
   "error": zod.string().nullable(),
@@ -889,7 +896,14 @@ export const CreateAdpilotCreativesResponse = zod.object({
   "altText": zod.string().optional(),
   "direction": zod.string().optional(),
   "directionLabel": zod.string().optional(),
-  "imageFormat": zod.string().optional()
+  "imageFormat": zod.string().optional(),
+  "hashtags": zod.string().optional(),
+  "imagePrompt": zod.string().optional(),
+  "websiteUrl": zod.string().optional(),
+  "sourceUrl": zod.string().optional(),
+  "sourceTitle": zod.string().optional(),
+  "sourceExcerpt": zod.string().optional(),
+  "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
   "error": zod.string().nullable(),
@@ -901,6 +915,86 @@ export const CreateAdpilotCreativesResponse = zod.object({
   "remoteId": zod.string().nullable(),
   "error": zod.string().nullable()
 }))
+}))
+})
+
+
+/**
+ * @summary Get the current business's website content settings
+ */
+export const GetAdpilotWebsiteSourceResponse = zod.object({
+  "websiteSource": zod.union([zod.object({
+  "websiteUrl": zod.url(),
+  "dailyEnabled": zod.boolean(),
+  "timezone": zod.string(),
+  "dailyTime": zod.string(),
+  "updatedAt": zod.coerce.date()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Save a website and its daily draft schedule
+ */
+export const saveAdpilotWebsiteSourceBodyWebsiteUrlMax = 2048;
+
+export const saveAdpilotWebsiteSourceBodyTimezoneMax = 80;
+
+export const saveAdpilotWebsiteSourceBodyDailyTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+
+export const SaveAdpilotWebsiteSourceBody = zod.object({
+  "websiteUrl": zod.url().max(saveAdpilotWebsiteSourceBodyWebsiteUrlMax),
+  "dailyEnabled": zod.boolean(),
+  "timezone": zod.string().min(1).max(saveAdpilotWebsiteSourceBodyTimezoneMax),
+  "dailyTime": zod.string().regex(saveAdpilotWebsiteSourceBodyDailyTimeRegExp),
+  "permissionConfirmed": zod.boolean(),
+  "costAcknowledged": zod.boolean()
+})
+
+export const SaveAdpilotWebsiteSourceResponse = zod.object({
+  "websiteSource": zod.union([zod.object({
+  "websiteUrl": zod.url(),
+  "dailyEnabled": zod.boolean(),
+  "timezone": zod.string(),
+  "dailyTime": zod.string(),
+  "updatedAt": zod.coerce.date()
+}),zod.null()])
+})
+
+
+/**
+ * @summary Queue today's website-based social draft
+ */
+export const GenerateAdpilotWebsiteDraftResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['queued', 'generating', 'ready', 'scheduled', 'publishing', 'published', 'needs_attention', 'failed', 'archived', 'cancelled', 'held']),
+  "content": zod.union([zod.object({
+  "headline": zod.string().optional(),
+  "facebook": zod.string().optional(),
+  "instagram": zod.string().optional(),
+  "linkedin": zod.string().optional(),
+  "altText": zod.string().optional(),
+  "direction": zod.string().optional(),
+  "directionLabel": zod.string().optional(),
+  "imageFormat": zod.string().optional(),
+  "hashtags": zod.string().optional(),
+  "imagePrompt": zod.string().optional(),
+  "websiteUrl": zod.string().optional(),
+  "sourceUrl": zod.string().optional(),
+  "sourceTitle": zod.string().optional(),
+  "sourceExcerpt": zod.string().optional(),
+  "sourcePages": zod.array(zod.string()).optional()
+}),zod.null()]),
+  "imageUrl": zod.string().nullable(),
+  "error": zod.string().nullable(),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "deliveries": zod.array(zod.object({
+  "platform": zod.enum(['facebook', 'instagram', 'linkedin']),
+  "state": zod.string(),
+  "remoteId": zod.string().nullable(),
+  "error": zod.string().nullable()
 }))
 })
 
@@ -991,7 +1085,14 @@ export const GetAdpilotCreativeResponse = zod.object({
   "altText": zod.string().optional(),
   "direction": zod.string().optional(),
   "directionLabel": zod.string().optional(),
-  "imageFormat": zod.string().optional()
+  "imageFormat": zod.string().optional(),
+  "hashtags": zod.string().optional(),
+  "imagePrompt": zod.string().optional(),
+  "websiteUrl": zod.string().optional(),
+  "sourceUrl": zod.string().optional(),
+  "sourceTitle": zod.string().optional(),
+  "sourceExcerpt": zod.string().optional(),
+  "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
   "error": zod.string().nullable(),
@@ -1003,6 +1104,41 @@ export const GetAdpilotCreativeResponse = zod.object({
   "remoteId": zod.string().nullable(),
   "error": zod.string().nullable()
 }))
+})
+
+
+/**
+ * @summary View a generated image belonging to the current workspace
+ */
+export const getAdpilotCreativeImagePathIdRegExp = new RegExp('^[a-f0-9]{32}$');
+
+
+export const GetAdpilotCreativeImageParams = zod.object({
+  "id": zod.coerce.string().regex(getAdpilotCreativeImagePathIdRegExp)
+})
+
+export const GetAdpilotCreativeImageResponse = zod.unknown()
+
+
+/**
+ * @summary Approve a generated image for the business library
+ */
+export const approveAdpilotCreativeImagePathIdRegExp = new RegExp('^[a-f0-9]{32}$');
+
+
+export const ApproveAdpilotCreativeImageParams = zod.object({
+  "id": zod.coerce.string().regex(approveAdpilotCreativeImagePathIdRegExp)
+})
+
+export const ApproveAdpilotCreativeImageBody = zod.object({
+  "rightsConfirmed": zod.boolean()
+})
+
+export const ApproveAdpilotCreativeImageResponse = zod.object({
+  "id": zod.string(),
+  "title": zod.string(),
+  "imageUrl": zod.string(),
+  "createdAt": zod.coerce.date()
 })
 
 
@@ -1022,6 +1158,8 @@ export const updateAdpilotCreativeBodyFacebookMax = 1800;
 
 export const updateAdpilotCreativeBodyInstagramMax = 2200;
 
+export const updateAdpilotCreativeBodyHashtagsMax = 1000;
+
 export const updateAdpilotCreativeBodyLinkedinMax = 2900;
 
 export const updateAdpilotCreativeBodyAltTextMax = 1000;
@@ -1032,6 +1170,7 @@ export const UpdateAdpilotCreativeBody = zod.object({
   "headline": zod.string().max(updateAdpilotCreativeBodyHeadlineMax).optional(),
   "facebook": zod.string().max(updateAdpilotCreativeBodyFacebookMax).optional(),
   "instagram": zod.string().max(updateAdpilotCreativeBodyInstagramMax).optional(),
+  "hashtags": zod.string().max(updateAdpilotCreativeBodyHashtagsMax).optional(),
   "linkedin": zod.string().max(updateAdpilotCreativeBodyLinkedinMax).optional(),
   "altText": zod.string().max(updateAdpilotCreativeBodyAltTextMax).optional()
 })
@@ -1047,7 +1186,14 @@ export const UpdateAdpilotCreativeResponse = zod.object({
   "altText": zod.string().optional(),
   "direction": zod.string().optional(),
   "directionLabel": zod.string().optional(),
-  "imageFormat": zod.string().optional()
+  "imageFormat": zod.string().optional(),
+  "hashtags": zod.string().optional(),
+  "imagePrompt": zod.string().optional(),
+  "websiteUrl": zod.string().optional(),
+  "sourceUrl": zod.string().optional(),
+  "sourceTitle": zod.string().optional(),
+  "sourceExcerpt": zod.string().optional(),
+  "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
   "error": zod.string().nullable(),
@@ -1083,7 +1229,14 @@ export const DuplicateAdpilotCreativeResponse = zod.object({
   "altText": zod.string().optional(),
   "direction": zod.string().optional(),
   "directionLabel": zod.string().optional(),
-  "imageFormat": zod.string().optional()
+  "imageFormat": zod.string().optional(),
+  "hashtags": zod.string().optional(),
+  "imagePrompt": zod.string().optional(),
+  "websiteUrl": zod.string().optional(),
+  "sourceUrl": zod.string().optional(),
+  "sourceTitle": zod.string().optional(),
+  "sourceExcerpt": zod.string().optional(),
+  "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
   "error": zod.string().nullable(),
@@ -1138,7 +1291,14 @@ export const ScheduleAdpilotCreativeResponse = zod.object({
   "altText": zod.string().optional(),
   "direction": zod.string().optional(),
   "directionLabel": zod.string().optional(),
-  "imageFormat": zod.string().optional()
+  "imageFormat": zod.string().optional(),
+  "hashtags": zod.string().optional(),
+  "imagePrompt": zod.string().optional(),
+  "websiteUrl": zod.string().optional(),
+  "sourceUrl": zod.string().optional(),
+  "sourceTitle": zod.string().optional(),
+  "sourceExcerpt": zod.string().optional(),
+  "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
   "error": zod.string().nullable(),
@@ -1174,7 +1334,14 @@ export const PublishAdpilotCreativeResponse = zod.object({
   "altText": zod.string().optional(),
   "direction": zod.string().optional(),
   "directionLabel": zod.string().optional(),
-  "imageFormat": zod.string().optional()
+  "imageFormat": zod.string().optional(),
+  "hashtags": zod.string().optional(),
+  "imagePrompt": zod.string().optional(),
+  "websiteUrl": zod.string().optional(),
+  "sourceUrl": zod.string().optional(),
+  "sourceTitle": zod.string().optional(),
+  "sourceExcerpt": zod.string().optional(),
+  "sourcePages": zod.array(zod.string()).optional()
 }),zod.null()]),
   "imageUrl": zod.string().nullable(),
   "error": zod.string().nullable(),
