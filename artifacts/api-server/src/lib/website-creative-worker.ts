@@ -21,6 +21,16 @@ interface QueuedCreativeRow extends RowDataPacket {
   configSnapshot: unknown;
 }
 
+async function requeueStaleWebsiteDrafts(): Promise<void> {
+  await getMysqlPool().execute(
+    `UPDATE adpilot_creatives
+     SET status = 'queued', error = NULL
+     WHERE status = 'generating'
+       AND daily_slot IS NOT NULL
+       AND updated_at < DATE_SUB(UTC_TIMESTAMP(), INTERVAL 5 MINUTE)`,
+  );
+}
+
 function jsonObject(value: unknown): Record<string, unknown> {
   let candidate = value;
   if (Buffer.isBuffer(candidate)) candidate = candidate.toString("utf8");
@@ -153,6 +163,7 @@ export function startWebsiteCreativeWorker(): void {
     void (async () => {
       try {
         await ensureAdpilotSchema();
+        await requeueStaleWebsiteDrafts();
         const draft = await claimNextWebsiteDraft();
         if (draft) await generateDraft(draft);
       } catch (error) {

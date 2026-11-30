@@ -43,6 +43,7 @@ interface CreativeRow extends RowDataPacket {
   id: string;
   status: string;
   content: unknown;
+  configSnapshot?: unknown;
   imagePath: string | null;
   error: string | null;
   scheduledAt: Date | string | null;
@@ -100,10 +101,15 @@ function toWebsiteSource(row: WebsiteSourceRow | undefined) {
 }
 
 function toCreative(row: CreativeRow) {
+  const content = jsonObject(row.content);
+  const config = jsonObject(row.configSnapshot);
+  if (config.type === "website" && typeof config.websiteUrl === "string") {
+    content.websiteUrl ??= config.websiteUrl;
+  }
   return {
     id: row.id,
     status: row.status,
-    content: jsonObject(row.content),
+    content,
     imageUrl: row.imagePath ? `/api/adpilot/creatives/${row.id}/image` : null,
     error: row.error,
     scheduledAt: row.scheduledAt ? asIso(row.scheduledAt) : null,
@@ -114,7 +120,8 @@ function toCreative(row: CreativeRow) {
 
 async function findCreative(id: string, businessId: number): Promise<CreativeRow | undefined> {
   const [rows] = await getMysqlPool().execute<CreativeRow[]>(
-    `SELECT id, status, content, image_path AS imagePath, error,
+    `SELECT id, status, content, config_snapshot AS configSnapshot,
+            image_path AS imagePath, error,
             scheduled_at AS scheduledAt, created_at AS createdAt
      FROM adpilot_creatives
      WHERE id = ? AND business_id = ?
@@ -253,7 +260,8 @@ router.get("/adpilot/creatives", async (req, res): Promise<void> => {
     const context = await getAdpilotContext(req, res);
     if (!context) return;
     const [rows] = await getMysqlPool().execute<CreativeRow[]>(
-      `SELECT id, status, content, image_path AS imagePath, error,
+      `SELECT id, status, content, config_snapshot AS configSnapshot,
+              image_path AS imagePath, error,
               scheduled_at AS scheduledAt, created_at AS createdAt
        FROM adpilot_creatives
        WHERE business_id = ?
