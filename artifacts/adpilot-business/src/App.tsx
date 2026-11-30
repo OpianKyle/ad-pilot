@@ -14,7 +14,7 @@ import type { Campaign, CampaignInput, LoginInput, RegistrationInput } from '@wo
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import LandingPage from '@/pages/landing-page';
+import LandingPage from '@/pages/landing-page-refreshed';
 import NotFound from '@/pages/not-found';
 import PreviewWorkspace from '@/pages/preview-workspace';
 import MetaChannelsPage from '@/pages/meta-channels';

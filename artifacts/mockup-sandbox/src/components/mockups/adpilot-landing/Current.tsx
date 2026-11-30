@@ -1,14 +1,17 @@
+import './_group.css';
 import { useState } from 'react';
-import { Link } from 'wouter';
+import type { AnchorHTMLAttributes } from 'react';
 import {
   ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp,
   FileText, Menu, Radio, ShieldCheck, Sparkles, X,
 } from 'lucide-react';
 
+const Link = ({ href, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) => <a href={href} {...props} />;
+
 const previewScreens = [
   {
     section: 'overview',
-    src: '/screenshots/dashboard-overview.jpg',
+    src: '/__mockup/images/dashboard-overview.jpg',
     alt: 'Sample AdPilot dashboard showing draft counts, recent campaigns, and a local-only preview notice.',
     label: '01 / A clear overview',
     title: 'Know what’s in motion.',
@@ -16,7 +19,7 @@ const previewScreens = [
   },
   {
     section: 'studio',
-    src: '/screenshots/creative-studio.jpg',
+    src: '/__mockup/images/creative-studio.jpg',
     alt: 'Sample AdPilot Creative Studio with campaign direction controls and a conceptual draft preview.',
     label: '02 / Creative studio',
     title: 'Give the idea a shape.',
@@ -24,7 +27,7 @@ const previewScreens = [
   },
   {
     section: 'planner',
-    src: '/screenshots/publishing-planner.jpg',
+    src: '/__mockup/images/publishing-planner.jpg',
     alt: 'Sample AdPilot planner showing campaign drafts arranged in a local calendar, with publishing switched off.',
     label: '03 / A considered rhythm',
     title: 'Plan at your own pace.',
