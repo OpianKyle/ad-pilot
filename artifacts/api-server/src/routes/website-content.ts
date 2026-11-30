@@ -356,8 +356,37 @@ router.post("/adpilot/website-source/generate", async (req, res): Promise<void> 
       [context.user.businessId, dailySlot],
     );
     if (existingRows[0]) {
-      await respondWithDailyDraft(req, res, existingRows[0], context.user.businessId);
-      return;
+      const existing = existingRows[0];
+      if (existing.status !== "archived") {
+        await respondWithDailyDraft(req, res, existing, context.user.businessId);
+        return;
+      }
+
+      const [released] = await getMysqlPool().execute<ResultSetHeader>(
+        `UPDATE adpilot_creatives
+         SET daily_slot = NULL
+         WHERE id = ? AND business_id = ? AND daily_slot = ? AND status = 'archived'`,
+        [existing.id, context.user.businessId, dailySlot],
+      );
+      req.log.info(
+        { draftId: existing.id, slotReleased: released.affectedRows === 1 },
+        "Released today's slot from an archived website draft",
+      );
+      if (released.affectedRows === 0) {
+        const [racedRows] = await getMysqlPool().execute<CreativeRow[]>(
+          `SELECT id, status, content, config_snapshot AS configSnapshot,
+                  image_path AS imagePath, error,
+                  scheduled_at AS scheduledAt, created_at AS createdAt
+           FROM adpilot_creatives
+           WHERE business_id = ? AND daily_slot = ?
+           LIMIT 1`,
+          [context.user.businessId, dailySlot],
+        );
+        if (racedRows[0]) {
+          await respondWithDailyDraft(req, res, racedRows[0], context.user.businessId);
+          return;
+        }
+      }
     }
 
     const [counts] = await getMysqlPool().execute<CountRow[]>(
@@ -628,7 +657,7 @@ router.post("/adpilot/creatives/:id/archive", async (req, res): Promise<void> =>
     }
     const [result] = await getMysqlPool().execute<ResultSetHeader>(
       `UPDATE adpilot_creatives
-       SET status = 'archived'
+       SET status = 'archived', daily_slot = NULL
        WHERE id = ? AND business_id = ?
          AND status IN ('queued', 'generating', 'ready', 'failed', 'needs_attention')`,
       [params.data.id, context.user.businessId],
