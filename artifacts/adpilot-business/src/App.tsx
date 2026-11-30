@@ -14,6 +14,7 @@ import type { Campaign, CampaignInput, LoginInput, RegistrationInput } from '@wo
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import LandingPage from '@/pages/landing-page';
 import NotFound from '@/pages/not-found';
 import PreviewWorkspace from '@/pages/preview-workspace';
 import MetaChannelsPage from '@/pages/meta-channels';
@@ -76,6 +77,11 @@ function httpStatus(error: unknown): number | undefined {
   return undefined;
 }
 
+function previewSectionFromQuery() {
+  const requestedSection = new URLSearchParams(window.location.search).get('section');
+  return workspaceSections.find((section) => section.id === requestedSection)?.id ?? 'overview';
+}
+
 function RoutedErrorBoundary({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   return <ErrorBoundary resetKey={location}>{children}</ErrorBoundary>;
@@ -93,6 +99,7 @@ function AppFrame() {
   const mysqlSetupNeeded =
     httpStatus(current.error) === 503 || httpStatus(csrf.error) === 503;
   const isAuthRoute = location === '/login' || location === '/register';
+  const isPublicHome = location === '/' && !user && !current.isLoading;
   const activeWorkspaceSection = workspaceSections.find((section) => section.path === location);
   const isLivePublishingRoute = location === '/connections' || location === '/planner';
   const embeddedSection =
@@ -124,7 +131,9 @@ function AppFrame() {
 
   return (
     <div className="min-h-[100dvh] bg-[#f5f3ec] text-[#28323a]">
-      {isAuthRoute ? (
+      {isPublicHome ? (
+        <LandingPage />
+      ) : isAuthRoute ? (
         <Switch>
           <Route path="/login"><AuthPage mode="login" /></Route>
           <Route path="/register"><AuthPage mode="register" /></Route>
@@ -559,7 +568,7 @@ function App() {
       <TooltipProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
           <Switch>
-            <Route path="/preview"><PreviewWorkspace /></Route>
+            <Route path="/preview"><PreviewWorkspace initialSection={previewSectionFromQuery()} /></Route>
             <Route component={AppFrame} />
           </Switch>
         </WouterRouter>
