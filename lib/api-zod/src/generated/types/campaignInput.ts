@@ -7,6 +7,7 @@
  */
 
 export interface CampaignInput {
+  businessId: number;
   /**
      * @minLength 2
      * @maxLength 180

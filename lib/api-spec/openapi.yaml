@@ -124,11 +124,52 @@ paths:
                 $ref: "#/components/schemas/DashboardSummary"
         "401":
           description: Authentication required
+  /businesses:
+    get:
+      operationId: listBusinesses
+      tags: [campaigns]
+      summary: List businesses managed by the signed-in account
+      responses:
+        "200":
+          description: Managed businesses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BusinessList"
+        "401":
+          description: Authentication required
+    post:
+      operationId: createBusiness
+      tags: [campaigns]
+      summary: Create a managed business with its website
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BusinessInput"
+      responses:
+        "201":
+          description: Business created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Business"
+        "401":
+          description: Authentication required
+        "422":
+          description: Business details are invalid
   /campaigns:
     get:
       operationId: listCampaigns
       tags: [campaigns]
-      summary: List the current business's campaigns
+      summary: List campaigns for a managed business
+      parameters:
+        - name: businessId
+          in: query
+          required: true
+          schema:
+            type: integer
       responses:
         "200":
           description: Campaigns
@@ -138,10 +179,12 @@ paths:
                 $ref: "#/components/schemas/CampaignList"
         "401":
           description: Authentication required
+        "404":
+          description: Business is not available to this account
     post:
       operationId: createCampaign
       tags: [campaigns]
-      summary: Create a campaign draft
+      summary: Create a campaign draft for a managed business
       requestBody:
         required: true
         content:
@@ -157,6 +200,8 @@ paths:
                 $ref: "#/components/schemas/Campaign"
         "401":
           description: Authentication required
+        "404":
+          description: Business is not available to this account
         "422":
           description: Campaign details are invalid
   /adpilot/workspace:
@@ -1042,6 +1087,8 @@ components:
       properties:
         id:
           type: integer
+        businessId:
+          type: integer
         title:
           type: string
         caption:
@@ -1054,10 +1101,12 @@ components:
         createdAt:
           type: string
           format: date-time
-      required: [id, title, status, createdAt]
+      required: [id, businessId, title, status, createdAt]
     CampaignInput:
       type: object
       properties:
+        businessId:
+          type: integer
         title:
           type: string
           minLength: 2
@@ -1068,7 +1117,43 @@ components:
         hashtags:
           type: string
           maxLength: 2000
-      required: [title, caption, hashtags]
+      required: [businessId, title, caption, hashtags]
+    Business:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        websiteUrl:
+          type: ["string", "null"]
+          maxLength: 2048
+        isDefault:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, websiteUrl, isDefault, createdAt]
+    BusinessInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 160
+        websiteUrl:
+          type: string
+          format: uri
+          maxLength: 2048
+      required: [name, websiteUrl]
+    BusinessList:
+      type: object
+      properties:
+        businesses:
+          type: array
+          items:
+            $ref: "#/components/schemas/Business"
+      required: [businesses]
     CampaignList:
       type: object
       properties:

@@ -9,6 +9,7 @@ import type { CampaignStatus } from './campaignStatus';
 
 export interface Campaign {
   id: number;
+  businessId: number;
   title: string;
   /** @nullable */
   caption?: string | null;

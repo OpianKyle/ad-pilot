@@ -88,6 +88,7 @@ export const CampaignStatus = {
 
 export interface Campaign {
   id: number;
+  businessId: number;
   title: string;
   /** @nullable */
   caption?: string | null;
@@ -98,6 +99,7 @@ export interface Campaign {
 }
 
 export interface CampaignInput {
+  businessId: number;
   /**
      * @minLength 2
      * @maxLength 180
@@ -107,6 +109,32 @@ export interface CampaignInput {
   caption: string;
   /** @maxLength 2000 */
   hashtags: string;
+}
+
+export interface Business {
+  id: number;
+  name: string;
+  /**
+     * @maxLength 2048
+     * @nullable
+     */
+  websiteUrl: string | null;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export interface BusinessInput {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  name: string;
+  /** @maxLength 2048 */
+  websiteUrl: string;
+}
+
+export interface BusinessList {
+  businesses: Business[];
 }
 
 export interface CampaignList {
@@ -907,6 +935,10 @@ export interface PaidCampaign {
 export interface PaidCampaignList {
   campaigns: PaidCampaign[];
 }
+
+export type ListCampaignsParams = {
+businessId: number;
+};
 
 export type CompleteAdpilotMetaOAuthParams = {
 code?: string;

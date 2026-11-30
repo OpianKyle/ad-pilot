@@ -151,6 +151,12 @@ router.post("/auth/register", authLimiter, async (req, res): Promise<void> => {
          VALUES (?, 'active', 'Pilot', 30)`,
         [businessId],
       );
+      await connection.execute(
+        `INSERT INTO adpilot_managed_businesses
+          (owner_business_id, business_id, website_url)
+         VALUES (?, ?, NULL)`,
+        [businessId, businessId],
+      );
       await connection.commit();
     } catch (error) {
       await connection.rollback();

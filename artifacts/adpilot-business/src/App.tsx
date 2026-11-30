@@ -1,16 +1,14 @@
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import {
-  useCreateCampaign,
   useGetCsrfToken,
   useGetCurrentUser,
   useGetDashboardSummary,
-  useListCampaigns,
   useLoginAccount,
   useLogoutAccount,
   useRegisterAccount,
 } from '@workspace/api-client-react';
-import type { Campaign, CampaignInput, LoginInput, RegistrationInput } from '@workspace/api-client-react';
+import type { Campaign, LoginInput, RegistrationInput } from '@workspace/api-client-react';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
@@ -20,6 +18,7 @@ import PreviewWorkspace from '@/pages/preview-workspace';
 import MetaChannelsPage from '@/pages/meta-channels';
 import PublishingPlannerPage from '@/pages/publishing-planner';
 import WebsiteContentPage from '@/pages/website-content';
+import CampaignsPage from '@/pages/campaigns';
 import type { ApprovedAiCreative } from '@/lib/creative-handoff';
 import { workspaceSections } from '@/lib/workspace-sections';
 import {
@@ -36,7 +35,6 @@ import {
   Menu,
   Plus,
   Radio,
-  Search,
   Send,
   X,
 } from 'lucide-react';
@@ -56,7 +54,6 @@ const queryClient = new QueryClient({
 });
 const userKey = ['/api/auth/me'];
 const summaryKey = ['/api/dashboard/summary'];
-const campaignsKey = ['/api/campaigns'];
 
 function messageFrom(error: unknown, fallback: string) {
   if (httpStatus(error) === 503) {
@@ -121,9 +118,7 @@ function AppFrame() {
   const signOut = () => {
     logout.mutate(undefined, {
       onSuccess: () => {
-        queryClient.setQueryData(userKey, undefined);
-        queryClient.removeQueries({ queryKey: summaryKey });
-        queryClient.removeQueries({ queryKey: campaignsKey });
+        queryClient.clear();
         setPlannerDraft(null);
         setLocation('/login');
       },
@@ -303,6 +298,7 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     if (isRegister) {
       const data: RegistrationInput = { name: form.name.trim(), business: form.business.trim(), email: form.email.trim(), password: form.password };
       register.mutate({ data }, { onSuccess: (response) => {
+        client.clear();
         client.setQueryData(userKey, response);
         setSuccess(true);
         setLocation('/');
@@ -310,6 +306,7 @@ function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     } else {
       const data: LoginInput = { email: form.email.trim(), password: form.password };
       login.mutate({ data }, { onSuccess: (response) => {
+        client.clear();
         client.setQueryData(userKey, response);
         setSuccess(true);
         setLocation('/');
@@ -452,12 +449,12 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(date);
 }
 
-function EmptyState({ variant, onCreate }: { variant: 'recent' | 'campaigns'; onCreate: () => void }) {
+function EmptyState({ variant, onCreate }: { variant: 'recent'; onCreate: () => void }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center" data-testid={`empty-${variant}`}>
       <div className="relative flex h-14 w-14 items-center justify-center rounded-[18px] bg-[#e8eee7] text-[#59806c]"><FileText size={21} /><span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#e6966d] text-white"><Plus size={12} /></span></div>
-      <h3 className="mt-4 font-display text-[17px] font-bold tracking-[-.025em] text-[#343b42]">{variant === 'recent' ? 'Nothing in the queue yet' : 'A fresh page'}</h3>
-      <p className="mt-1 max-w-[330px] text-[12px] leading-5 text-[#858985]">{variant === 'recent' ? 'Start with a draft. It will show up here as your campaign ideas take shape.' : 'Your campaigns will live here. Make the first one a draft and build from there.'}</p>
+      <h3 className="mt-4 font-display text-[17px] font-bold tracking-[-.025em] text-[#343b42]">Nothing in the queue yet</h3>
+      <p className="mt-1 max-w-[330px] text-[12px] leading-5 text-[#858985]">Start with a draft. It will show up here as your campaign ideas take shape.</p>
       <button onClick={onCreate} className="mt-5 inline-flex items-center gap-2 rounded-full border border-[#cbd9cd] px-4 py-2 text-[11px] font-semibold text-[#3b715b] hover:bg-[#edf3ed]" data-testid="button-empty-create">Create a draft <ArrowRight size={13} /></button>
     </div>
   );
@@ -465,105 +462,6 @@ function EmptyState({ variant, onCreate }: { variant: 'recent' | 'campaigns'; on
 
 function ErrorState({ title, detail, onRetry, retrying }: { title: string; detail: string; onRetry: () => void; retrying: boolean }) {
   return <div className="mx-auto mt-16 max-w-lg rounded-2xl border border-[#e5c7b8] bg-[#fff8f3] p-7" role="alert" data-testid="status-data-error"><div className="font-mono text-[10px] uppercase tracking-[.16em] text-[#ad6345]">A momentary pause</div><h2 className="mt-2 font-display text-[22px] font-bold text-[#383a3a]">{title}</h2><p className="mt-2 text-[13px] leading-6 text-[#797672]">{detail}</p><button onClick={onRetry} disabled={retrying} className="mt-5 inline-flex items-center gap-2 rounded-full bg-[#315f50] px-4 py-2.5 text-[12px] font-semibold text-white hover:bg-[#274d40] disabled:opacity-60" data-testid="button-retry">{retrying ? <LoaderCircle className="animate-spin" size={15} /> : <ArrowDownRight size={15} />}Try again</button></div>;
-}
-
-function CampaignsPage() {
-  const csrf = useGetCsrfToken();
-  const list = useListCampaigns({ request: { credentials: 'include' } });
-  const create = useCreateCampaign({ request: { credentials: 'include', headers: csrf.data?.csrf ? { 'X-CSRF-Token': csrf.data.csrf } : {} } });
-  const queryClient = useQueryClient();
-  const [createOpen, setCreateOpen] = useState(false);
-  const [search, setSearch] = useState('');
-  const [retrying, setRetrying] = useState(false);
-  const campaigns = list.data?.campaigns ?? [];
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return campaigns;
-    return campaigns.filter((campaign) => [campaign.title, campaign.caption, campaign.hashtags].some((value) => value?.toLowerCase().includes(term)));
-  }, [campaigns, search]);
-
-  const saveCampaign = (input: CampaignInput) => {
-    create.mutate({ data: input }, {
-      onSuccess: (campaign) => {
-        queryClient.setQueryData(campaignsKey, (old: { campaigns: Campaign[] } | undefined) => ({ campaigns: [campaign, ...(old?.campaigns ?? []).filter((item) => item.id !== campaign.id)] }));
-        queryClient.setQueryData(summaryKey, (old: { total: number; draft: number; scheduled: number; published: number; recentCampaigns: Campaign[] } | undefined) => old ? ({
-          ...old,
-          total: old.total + 1,
-          draft: old.draft + 1,
-          recentCampaigns: [campaign, ...old.recentCampaigns.filter((item) => item.id !== campaign.id)].slice(0, 5),
-        }) : old);
-        setCreateOpen(false);
-      },
-    });
-  };
-
-  if (list.isLoading) return <WorkspaceLoading />;
-  if (list.isError) return <ErrorState title="Campaigns didn’t come through" detail={messageFrom(list.error, 'We couldn’t load your campaign list.')} onRetry={() => { setRetrying(true); void list.refetch().finally(() => setRetrying(false)); }} retrying={retrying} />;
-
-  return (
-    <div className="apw-page apw-page-enter apw-auth-campaigns">
-      <div className="apw-heading">
-        <div>
-          <div className="apw-eyebrow"><span />Your working drafts</div>
-          <h1>Campaigns, gathered.</h1>
-          <p>A clear list of what’s being shaped, what’s planned, and what’s already recorded in your workspace.</p>
-        </div>
-        <div className="apw-heading-actions"><button onClick={() => setCreateOpen(true)} className="apw-button apw-button-primary" data-testid="button-new-campaign"><Plus size={16} />New campaign draft</button></div>
-      </div>
-      <div className="apw-campaign-tools">
-        <div className="apw-campaign-counts"><span>All <strong>{campaigns.length}</strong></span><span>Drafts <strong>{campaigns.filter((item) => item.status === 'draft').length}</strong></span><span>Scheduled <strong>{campaigns.filter((item) => item.status === 'scheduled').length}</strong></span><span>Published <strong>{campaigns.filter((item) => item.status === 'published').length}</strong></span></div>
-        <label className="apw-campaign-search"><Search size={15} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Find a campaign" data-testid="input-search-campaigns" /></label>
-      </div>
-      {filtered.length ? <div className="apw-panel apw-campaign-list">
-        <div className="apw-campaign-table-head"><span>Campaign</span><span>Status</span><span>Created</span></div>
-        {filtered.map((campaign) => <CampaignListRow key={campaign.id} campaign={campaign} />)}
-      </div> : campaigns.length ? <div className="mt-6 rounded-2xl border border-dashed border-[#d8d2c6] bg-[#faf8f2] p-10 text-center" data-testid="empty-search-results"><p className="font-display text-lg font-bold text-[#3d4447]">No matches, yet.</p><p className="mt-1 text-[12px] text-[#858985]">Try another word from the campaign title or caption.</p></div> : <div className="mt-4 rounded-[18px] border border-[#e4ded2] bg-[#fbfaf6]"><EmptyState variant="campaigns" onCreate={() => setCreateOpen(true)} /></div>}
-      <div className="apw-campaign-footer"><Check size={14} />Drafts are saved to your business workspace. Channels are not connected.</div>
-      {createOpen && <CreateCampaignDialog onClose={() => setCreateOpen(false)} onCreate={saveCampaign} pending={create.isPending} error={create.error} csrfReady={Boolean(csrf.data?.csrf)} csrfError={csrf.isError} onRetryCsrf={() => void csrf.refetch()} />}
-    </div>
-  );
-}
-
-function CampaignListRow({ campaign }: { campaign: Campaign }) {
-  return (
-    <div className="apw-auth-campaign-row apw-list-campaign-row" data-testid={`row-campaign-${campaign.id}`}>
-      <div className="apw-auth-campaign-icon"><FileText size={17} /></div>
-      <div className="apw-auth-campaign-info">
-        <strong data-testid={`text-campaign-title-${campaign.id}`}>{campaign.title}</strong>
-        <p>{campaign.caption || 'No caption yet'}{campaign.hashtags ? ` · ${campaign.hashtags}` : ''}</p>
-      </div>
-      <div className="apw-auth-campaign-meta"><StatusBadge status={campaign.status} /><time>{formatDate(campaign.createdAt)}</time></div>
-    </div>
-  );
-}
-
-function CreateCampaignDialog({ onClose, onCreate, pending, error, csrfReady, csrfError, onRetryCsrf }: { onClose: () => void; onCreate: (input: CampaignInput) => void; pending: boolean; error: unknown; csrfReady: boolean; csrfError: boolean; onRetryCsrf: () => void }) {
-  const [form, setForm] = useState({ title: '', caption: '', hashtags: '' });
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    onCreate({ title: form.title.trim(), caption: form.caption.trim(), hashtags: form.hashtags.trim() });
-  };
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#1c222d]/55 px-4 py-8" onMouseDown={(event) => { if (event.target === event.currentTarget && !pending) onClose(); }} data-testid="dialog-create-campaign">
-      <section className="page-enter relative w-full max-w-[550px] rounded-[22px] border border-[#ebe4d8] bg-[#fbfaf6] p-6 shadow-[0_24px_90px_rgba(25,31,39,.24)] md:p-8" role="dialog" aria-modal="true" aria-labelledby="campaign-dialog-title">
-        <button onClick={onClose} disabled={pending} className="absolute right-5 top-5 rounded-lg p-2 text-[#7f8582] hover:bg-[#eeeae1] disabled:opacity-50" aria-label="Close campaign form" data-testid="button-close-campaign-dialog"><X size={18} /></button>
-        <div className="font-mono text-[9px] uppercase tracking-[.17em] text-[#218066]">Campaign draft / 01</div>
-        <h2 id="campaign-dialog-title" className="mt-2 font-display text-[27px] font-extrabold tracking-[-.05em] text-[#272e38]">Start with the idea.</h2>
-        <p className="mt-2 max-w-[410px] text-[13px] leading-6 text-[#7c817e]">Add the core thought now. You can shape the words as your plan comes together.</p>
-        <form onSubmit={submit} className="mt-7 space-y-4">
-          <label className="field-label">Campaign title<input required minLength={2} maxLength={180} autoFocus value={form.title} onChange={(event) => setForm((current) => ({ ...current, title: event.target.value }))} placeholder="A title that says what this is about" className="form-input" data-testid="input-campaign-title" /></label>
-          <label className="field-label">Caption<textarea maxLength={10000} rows={4} value={form.caption} onChange={(event) => setForm((current) => ({ ...current, caption: event.target.value }))} placeholder="The words you’re considering sharing…" className="form-input resize-y py-3 leading-6" data-testid="input-campaign-caption" /></label>
-          <label className="field-label">Hashtags<span className="ml-1 font-normal normal-case tracking-normal text-[#a1a29d]">optional</span><input maxLength={2000} value={form.hashtags} onChange={(event) => setForm((current) => ({ ...current, hashtags: event.target.value }))} placeholder="#yourbrand #whatsnew" className="form-input" data-testid="input-campaign-hashtags" /></label>
-          {Boolean(error) && <div className="rounded-xl border border-[#e3c4b6] bg-[#fff2ec] px-4 py-3 text-[13px] leading-5 text-[#a04e34]" role="alert" data-testid="status-create-error">{messageFrom(error, 'This draft could not be saved. Please try again.')}</div>}
-          {csrfError && <div className="flex items-center justify-between gap-3 rounded-xl border border-[#e3c4b6] bg-[#fff2ec] px-4 py-3 text-[12px] text-[#a04e34]" role="alert" data-testid="status-create-csrf-error"><span>Secure save setup failed. Retry to continue.</span><button type="button" onClick={onRetryCsrf} className="shrink-0 font-semibold underline underline-offset-2" data-testid="button-retry-create-csrf">Retry</button></div>}
-          <div className="flex flex-col-reverse gap-3 border-t border-[#e8e2d8] pt-5 sm:flex-row sm:justify-end">
-            <button type="button" onClick={onClose} disabled={pending} className="button-secondary justify-center disabled:opacity-50" data-testid="button-cancel-campaign">Not now</button>
-            <button type="submit" disabled={pending || !csrfReady || form.title.trim().length < 2} className="button-primary justify-center disabled:cursor-not-allowed disabled:opacity-55" data-testid="button-save-campaign">{pending || !csrfReady ? <LoaderCircle className="animate-spin" size={16} /> : <Plus size={16} />}{pending ? 'Saving draft' : !csrfReady ? 'Preparing secure save' : 'Save draft'}</button>
-          </div>
-        </form>
-      </section>
-    </div>
-  );
 }
 
 function App() {

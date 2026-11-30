@@ -4,6 +4,7 @@ import {
   CreateCampaignBody,
   CreateCampaignResponse,
   GetDashboardSummaryResponse,
+  ListCampaignsQueryParams,
   ListCampaignsResponse,
 } from "@workspace/api-zod";
 import {
@@ -17,6 +18,7 @@ const router: IRouter = Router();
 
 interface CampaignRow extends RowDataPacket {
   id: number;
+  businessId: number;
   title: string;
   caption: string | null;
   hashtags: string | null;
@@ -32,9 +34,18 @@ function logFailure(req: Request, error: unknown, action: string): void {
   req.log.error({ err: error }, `AdPilot ${action} failed`);
 }
 
-async function getBusinessId(req: Request, res: Response): Promise<number | null> {
-  const context = await getAdpilotContext(req, res);
-  return context?.user.businessId ?? null;
+async function isManagedBusiness(
+  ownerBusinessId: number,
+  businessId: number,
+): Promise<boolean> {
+  const [rows] = await getMysqlPool().execute<RowDataPacket[]>(
+    `SELECT business_id
+     FROM adpilot_managed_businesses
+     WHERE owner_business_id = ? AND business_id = ?
+     LIMIT 1`,
+    [ownerBusinessId, businessId],
+  );
+  return Boolean(rows[0]);
 }
 
 function toCampaign(row: CampaignRow) {
@@ -44,6 +55,7 @@ function toCampaign(row: CampaignRow) {
       : new Date(row.createdAt).toISOString();
   return {
     id: Number(row.id),
+    businessId: Number(row.businessId),
     title: row.title,
     caption: row.caption,
     hashtags: row.hashtags,
@@ -58,10 +70,23 @@ router.get("/campaigns", async (req, res): Promise<void> => {
     return;
   }
   try {
-    const businessId = await getBusinessId(req, res);
-    if (businessId === null) return;
+    const context = await getAdpilotContext(req, res);
+    if (!context) return;
+    const parsedQuery = ListCampaignsQueryParams.safeParse(req.query);
+    if (!parsedQuery.success) {
+      res.status(400).json({ error: "Choose a business from your workspace." });
+      return;
+    }
+    const businessId = parsedQuery.data.businessId;
+    if (
+      !(await isManagedBusiness(context.user.businessId, businessId))
+    ) {
+      res.status(404).json({ error: "Business not found." });
+      return;
+    }
     const [rows] = await getMysqlPool().execute<CampaignRow[]>(
-      `SELECT id, title, caption, hashtags, status, created_at AS createdAt
+      `SELECT id, business_id AS businessId, title, caption, hashtags,
+              status, created_at AS createdAt
        FROM campaigns
        WHERE business_id = ?
        ORDER BY id DESC
@@ -86,11 +111,20 @@ router.post("/campaigns", async (req, res): Promise<void> => {
       res.status(403).json({ error: "Refresh the page and try again." });
       return;
     }
-    const businessId = await getBusinessId(req, res);
-    if (businessId === null) return;
+    const context = await getAdpilotContext(req, res);
+    if (!context) return;
     const parsed = CreateCampaignBody.safeParse(req.body);
     if (!parsed.success) {
       res.status(422).json({ error: "Campaign title must be 2–180 characters." });
+      return;
+    }
+    if (
+      !(await isManagedBusiness(
+        context.user.businessId,
+        parsed.data.businessId,
+      ))
+    ) {
+      res.status(404).json({ error: "Business not found." });
       return;
     }
     const title = parsed.data.title.trim();
@@ -101,12 +135,13 @@ router.post("/campaigns", async (req, res): Promise<void> => {
     const [result] = await getMysqlPool().execute<ResultSetHeader>(
       `INSERT INTO campaigns (business_id, title, caption, hashtags)
        VALUES (?, ?, ?, ?)`,
-      [businessId, title, parsed.data.caption, parsed.data.hashtags],
+      [parsed.data.businessId, title, parsed.data.caption, parsed.data.hashtags],
     );
     const [rows] = await getMysqlPool().execute<CampaignRow[]>(
-      `SELECT id, title, caption, hashtags, status, created_at AS createdAt
+      `SELECT id, business_id AS businessId, title, caption, hashtags,
+              status, created_at AS createdAt
        FROM campaigns WHERE id = ? AND business_id = ? LIMIT 1`,
-      [result.insertId, businessId],
+      [result.insertId, parsed.data.businessId],
     );
     const campaign = rows[0];
     if (!campaign) {
@@ -126,8 +161,9 @@ router.get("/dashboard/summary", async (req, res): Promise<void> => {
     return;
   }
   try {
-    const businessId = await getBusinessId(req, res);
-    if (businessId === null) return;
+    const context = await getAdpilotContext(req, res);
+    if (!context) return;
+    const businessId = context.user.businessId;
     const [counts] = await getMysqlPool().execute<
       (RowDataPacket & { status: string; count: number | string })[]
     >(
@@ -136,7 +172,8 @@ router.get("/dashboard/summary", async (req, res): Promise<void> => {
       [businessId],
     );
     const [recentRows] = await getMysqlPool().execute<CampaignRow[]>(
-      `SELECT id, title, caption, hashtags, status, created_at AS createdAt
+      `SELECT id, business_id AS businessId, title, caption, hashtags,
+              status, created_at AS createdAt
        FROM campaigns
        WHERE business_id = ?
        ORDER BY id DESC

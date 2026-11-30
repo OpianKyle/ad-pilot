@@ -19,6 +19,15 @@ const statements = [
     updated_by BIGINT UNSIGNED NULL,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS adpilot_managed_businesses (
+    owner_business_id BIGINT UNSIGNED NOT NULL,
+    business_id BIGINT UNSIGNED NOT NULL,
+    website_url VARCHAR(2048) NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (owner_business_id, business_id),
+    UNIQUE KEY uq_adpilot_managed_business (business_id),
+    KEY idx_adpilot_managed_owner (owner_business_id, created_at)
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
   `CREATE TABLE IF NOT EXISTS adpilot_website_sources (
     business_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
     website_url VARCHAR(2048) NOT NULL,
@@ -216,6 +225,12 @@ async function applySchema(pool: Pool): Promise<void> {
     `INSERT IGNORE INTO adpilot_business_access
       (business_id, status, plan, monthly_generation_limit)
      SELECT id, 'active', 'Pilot', 30 FROM businesses`,
+  );
+  await pool.query(
+    `INSERT IGNORE INTO adpilot_managed_businesses (owner_business_id, business_id)
+     SELECT DISTINCT business_id, business_id
+     FROM users
+     WHERE business_id IS NOT NULL`,
   );
 }
 

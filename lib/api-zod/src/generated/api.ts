@@ -119,6 +119,7 @@ export const GetDashboardSummaryResponse = zod.object({
   "published": zod.int(),
   "recentCampaigns": zod.array(zod.object({
   "id": zod.int(),
+  "businessId": zod.int(),
   "title": zod.string(),
   "caption": zod.string().nullish(),
   "hashtags": zod.string().nullish(),
@@ -129,11 +130,62 @@ export const GetDashboardSummaryResponse = zod.object({
 
 
 /**
- * @summary List the current business's campaigns
+ * @summary List businesses managed by the signed-in account
  */
+export const listBusinessesResponseBusinessesItemWebsiteUrlMax = 2048;
+
+
+
+export const ListBusinessesResponse = zod.object({
+  "businesses": zod.array(zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "websiteUrl": zod.string().max(listBusinessesResponseBusinessesItemWebsiteUrlMax).nullable(),
+  "isDefault": zod.boolean(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Create a managed business with its website
+ */
+export const createBusinessBodyNameMin = 2;
+export const createBusinessBodyNameMax = 160;
+
+export const createBusinessBodyWebsiteUrlMax = 2048;
+
+
+
+export const CreateBusinessBody = zod.object({
+  "name": zod.string().min(createBusinessBodyNameMin).max(createBusinessBodyNameMax),
+  "websiteUrl": zod.url().max(createBusinessBodyWebsiteUrlMax)
+})
+
+export const createBusinessResponseWebsiteUrlMax = 2048;
+
+
+
+export const CreateBusinessResponse = zod.object({
+  "id": zod.int(),
+  "name": zod.string(),
+  "websiteUrl": zod.string().max(createBusinessResponseWebsiteUrlMax).nullable(),
+  "isDefault": zod.boolean(),
+  "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary List campaigns for a managed business
+ */
+export const ListCampaignsQueryParams = zod.object({
+  "businessId": zod.coerce.number().int()
+})
+
 export const ListCampaignsResponse = zod.object({
   "campaigns": zod.array(zod.object({
   "id": zod.int(),
+  "businessId": zod.int(),
   "title": zod.string(),
   "caption": zod.string().nullish(),
   "hashtags": zod.string().nullish(),
@@ -144,7 +196,7 @@ export const ListCampaignsResponse = zod.object({
 
 
 /**
- * @summary Create a campaign draft
+ * @summary Create a campaign draft for a managed business
  */
 export const createCampaignBodyTitleMin = 2;
 export const createCampaignBodyTitleMax = 180;
@@ -156,6 +208,7 @@ export const createCampaignBodyHashtagsMax = 2000;
 
 
 export const CreateCampaignBody = zod.object({
+  "businessId": zod.int(),
   "title": zod.string().min(createCampaignBodyTitleMin).max(createCampaignBodyTitleMax),
   "caption": zod.string().max(createCampaignBodyCaptionMax),
   "hashtags": zod.string().max(createCampaignBodyHashtagsMax)
@@ -163,6 +216,7 @@ export const CreateCampaignBody = zod.object({
 
 export const CreateCampaignResponse = zod.object({
   "id": zod.int(),
+  "businessId": zod.int(),
   "title": zod.string(),
   "caption": zod.string().nullish(),
   "hashtags": zod.string().nullish(),
