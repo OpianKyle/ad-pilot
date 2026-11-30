@@ -146,6 +146,7 @@ async function failDraft(
       stage,
       errorType: error instanceof Error ? error.name : "unknown",
       errorStatus: errorStatus(error),
+      userFacingError: message,
     },
     "Website draft generation failed",
   );

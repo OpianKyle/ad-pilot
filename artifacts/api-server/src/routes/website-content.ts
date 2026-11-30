@@ -132,17 +132,31 @@ async function findCreative(id: string, businessId: number): Promise<CreativeRow
 }
 
 async function respondWithDailyDraft(
+  req: Request,
   res: Response,
   existing: CreativeRow,
   businessId: number,
 ): Promise<void> {
   if (existing.status === "failed") {
-    await getMysqlPool().execute(
+    const [result] = await getMysqlPool().execute(
       `UPDATE adpilot_creatives
        SET status = 'queued', error = NULL
        WHERE id = ? AND business_id = ? AND daily_slot IS NOT NULL AND status = 'failed'`,
       [existing.id, businessId],
     );
+    const retryQueued = "affectedRows" in result && result.affectedRows > 0;
+    req.log.info(
+      { draftId: existing.id, retryQueued },
+      "Website draft retry requested",
+    );
+    if (retryQueued) {
+      res.status(202).json(
+        GenerateAdpilotWebsiteDraftResponse.parse(
+          toCreative({ ...existing, status: "queued", error: null }),
+        ),
+      );
+      return;
+    }
   }
 
   const current = await findCreative(existing.id, businessId);
@@ -150,6 +164,14 @@ async function respondWithDailyDraft(
     res.status(500).json({ error: "The existing website draft could not be loaded." });
     return;
   }
+  req.log.info(
+    {
+      draftId: existing.id,
+      existingStatus: existing.status,
+      currentStatus: current.status,
+    },
+    "Website draft already occupies today's generation slot",
+  );
   const status = current.status === "queued" || current.status === "generating" ? 202 : 409;
   res.status(status).json(GenerateAdpilotWebsiteDraftResponse.parse(toCreative(current)));
 }
@@ -334,7 +356,7 @@ router.post("/adpilot/website-source/generate", async (req, res): Promise<void> 
       [context.user.businessId, dailySlot],
     );
     if (existingRows[0]) {
-      await respondWithDailyDraft(res, existingRows[0], context.user.businessId);
+      await respondWithDailyDraft(req, res, existingRows[0], context.user.businessId);
       return;
     }
 
@@ -376,7 +398,7 @@ router.post("/adpilot/website-source/generate", async (req, res): Promise<void> 
         [context.user.businessId, dailySlot],
       );
       if (!racedRows[0]) throw error;
-      await respondWithDailyDraft(res, racedRows[0], context.user.businessId);
+      await respondWithDailyDraft(req, res, racedRows[0], context.user.businessId);
       return;
     }
     const created = await findCreative(id, context.user.businessId);
