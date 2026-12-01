@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { Router, type IRouter, type Request, type Response } from "express";
+import express, { Router, type IRouter, type Request, type Response } from "express";
 import sharp from "sharp";
 import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import {
@@ -14,8 +14,11 @@ import {
   createPrivateObjectPath,
   deletePrivateObject,
   getPrivateObject,
+  isFilesystemStorage,
   requestPrivateUploadUrl,
   savePrivateObject,
+  verifyPrivateReadCapability,
+  verifyPrivateUploadCapability,
 } from "../lib/adpilot-storage";
 import {
   getAdpilotContext,
@@ -44,6 +47,10 @@ function logFailure(req: Request, error: unknown, action: string): void {
   req.log.error({ err: error }, `AdPilot photograph ${action} failed`);
 }
 
+function queryString(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
 function toAsset(row: AssetRow) {
   const createdAt =
     row.createdAt instanceof Date
@@ -56,6 +63,93 @@ function toAsset(row: AssetRow) {
     createdAt,
   };
 }
+
+router.put(
+  "/adpilot/assets/upload",
+  express.raw({ type: ["image/jpeg", "image/png"], limit: MAX_IMAGE_BYTES }),
+  async (req, res): Promise<void> => {
+    try {
+      if (!isFilesystemStorage()) {
+        res.status(404).json({ error: "This upload route is not enabled." });
+        return;
+      }
+      if (!isMysqlConfigured()) {
+        databaseUnavailable(res);
+        return;
+      }
+      const objectPath = queryString(req.query.objectPath);
+      const contentType = req.get("content-type")?.split(";")[0]?.trim().toLowerCase() ?? "";
+      const signedContentType = queryString(req.query.contentType);
+      const expiresAt = queryString(req.query.expiresAt);
+      const signature = queryString(req.query.signature);
+      if (
+        !objectPath ||
+        !expiresAt ||
+        !signature ||
+        !signedContentType ||
+        contentType !== signedContentType ||
+        !verifyPrivateUploadCapability(objectPath, signedContentType, expiresAt, signature)
+      ) {
+        res.status(403).json({ error: "This private upload link is invalid or expired." });
+        return;
+      }
+      if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+        res.status(415).json({ error: "Upload a JPEG or PNG image." });
+        return;
+      }
+      if (req.body.length > MAX_IMAGE_BYTES) {
+        res.status(413).json({ error: "This photo is larger than 5 MB." });
+        return;
+      }
+
+      const [pendingRows] = await getMysqlPool().execute<RowDataPacket[]>(
+        `SELECT id FROM adpilot_media
+         WHERE object_path = ? AND mime_type = ? AND status = 'uploading'
+         LIMIT 1`,
+        [objectPath, signedContentType],
+      );
+      if (!pendingRows[0]) {
+        res.status(404).json({ error: "Photo upload not found or already completed." });
+        return;
+      }
+      await savePrivateObject(objectPath, req.body, signedContentType);
+      res.sendStatus(204);
+    } catch (error) {
+      logFailure(req, error, "direct upload");
+      res.status(503).json({ error: "The private photo could not be saved." });
+    }
+  },
+);
+
+router.get("/adpilot/storage/private-image", async (req, res): Promise<void> => {
+  try {
+    if (!isFilesystemStorage()) {
+      res.status(404).json({ error: "This image route is not enabled." });
+      return;
+    }
+    const objectPath = queryString(req.query.objectPath);
+    const expiresAt = queryString(req.query.expiresAt);
+    const signature = queryString(req.query.signature);
+    if (
+      !objectPath ||
+      !expiresAt ||
+      !signature ||
+      !verifyPrivateReadCapability(objectPath, expiresAt, signature)
+    ) {
+      res.status(403).json({ error: "This private image link is invalid or expired." });
+      return;
+    }
+    const image = await getPrivateObject(objectPath);
+    res.setHeader("Content-Type", image.contentType);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Content-Length", image.buffer.length);
+    res.send(image.buffer);
+  } catch (error) {
+    logFailure(req, error, "signed image read");
+    res.status(404).json({ error: "This private image could not be loaded." });
+  }
+});
 
 router.get("/adpilot/assets", async (req, res): Promise<void> => {
   if (!isMysqlConfigured()) {
