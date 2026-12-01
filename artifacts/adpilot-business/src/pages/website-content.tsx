@@ -111,6 +111,11 @@ export default function WebsiteContentPage({ onApproved }: { onApproved: (draft:
   const imageAlreadyApproved = Boolean(selected && approvedAssets[selected.id]) || (typeof storedAssetId === 'string' && storedAssetId.length > 0);
   const assetId = (selected && approvedAssets[selected.id]) || (typeof storedAssetId === 'string' ? storedAssetId : '');
   const canEdit = Boolean(selected && editableStatuses.includes(selected.status));
+  const canMoveToPlanner = Boolean(
+    selected &&
+    selected.status === 'ready' &&
+    (draft.instagram.trim() || draft.facebook.trim()),
+  );
   const pending = saveSource.isPending || generateDraft.isPending || updateCreative.isPending || archiveCreative.isPending || approveImage.isPending;
 
   const invalidateCreatives = () => queryClient.invalidateQueries({ queryKey: getListAdpilotCreativesQueryKey() });
@@ -181,12 +186,12 @@ export default function WebsiteContentPage({ onApproved }: { onApproved: (draft:
   }
 
   function sendToPlanner() {
-    if (!selected || !assetId) {
-      setPageError('Approve the generated image before moving this draft into the planner.');
+    if (!selected || !canMoveToPlanner) {
+      setPageError('Wait until the website text is ready before moving it into the planner.');
       return;
     }
     setPageError(''); setNotice('');
-    onApproved(toApprovedAiCreative(draft, assetId));
+    onApproved(toApprovedAiCreative(draft, assetId || undefined));
   }
 
   if (source.isLoading || creatives.isLoading) return (
@@ -208,7 +213,7 @@ export default function WebsiteContentPage({ onApproved }: { onApproved: (draft:
         <div>
           <div className="apw-eyebrow"><span />BUSINESS CREATIVE STUDIO · DAILY WEBSITE DRAFTS</div>
           <h1>Turn your website into<br className="studio-title-break" /> tomorrow’s conversation.</h1>
-          <p>One useful social draft each day, built from your own website and kept in your hands until you choose what happens next.</p>
+          <p>One useful social text draft each day, built from your own website and kept in your hands until you choose what happens next.</p>
         </div>
         <div className="studio-status-plate"><span className={source.data?.websiteSource?.dailyEnabled ? 'is-on' : ''} /><div><strong>{source.data?.websiteSource?.dailyEnabled ? 'Daily drafts on' : 'Daily drafts paused'}</strong><small>{source.data?.websiteSource?.dailyEnabled ? `Next at ${source.data.websiteSource.dailyTime} · ${source.data.websiteSource.timezone}` : 'Your source stays saved'}</small></div></div>
       </div>
@@ -258,10 +263,10 @@ export default function WebsiteContentPage({ onApproved }: { onApproved: (draft:
                 {busyGeneration || generateDraft.isPending ? <LoaderCircle className="animate-spin" size={14} /> : <Sparkles size={14} />}{busyGeneration || generateDraft.isPending ? 'Preparing draft' : 'Generate a draft'}
               </button>
             </div>
-            {busyGeneration && <div className="studio-progress" role="status" data-testid="status-generation-pending"><span className="studio-pulse" /><div><strong>Your daily draft is taking shape.</strong><small>We’re checking the source and preparing copy and artwork. This view updates automatically.</small></div><span className="studio-progress-track"><i /></span></div>}
+            {busyGeneration && <div className="studio-progress" role="status" data-testid="status-generation-pending"><span className="studio-pulse" /><div><strong>Your daily draft is taking shape.</strong><small>We’re checking the source and preparing post copy and hashtags. This view updates automatically.</small></div><span className="studio-progress-track"><i /></span></div>}
             {!websiteDrafts.length ? (
-              <div className="studio-empty apw-panel" data-testid="empty-website-drafts">
-                <div className="studio-empty-art"><span /><span /><span /><Globe2 size={22} /></div><div className="studio-empty-copy"><div className="apw-overline">NOTHING TO REVIEW YET</div><h3>Start with what your business already knows.</h3><p>Save a website above, then ask AdPilot to make the first daily draft. It will appear here for your review.</p></div>
+                 <div className="studio-empty apw-panel" data-testid="empty-website-drafts">
+                <div className="studio-empty-art"><span /><span /><span /><Globe2 size={22} /></div><div className="studio-empty-copy"><div className="apw-overline">NOTHING TO REVIEW YET</div><h3>Start with what your business already knows.</h3><p>Save a website above, then ask AdPilot to make the first daily text draft. It will appear here for your review.</p></div>
               </div>
             ) : (
               <div className="studio-workbench">
@@ -280,24 +285,24 @@ export default function WebsiteContentPage({ onApproved }: { onApproved: (draft:
                     <label className="studio-edit-label">Instagram copy<textarea rows={6} value={draft.instagram} onChange={(event) => setDraft((value) => ({ ...value, instagram: event.target.value }))} maxLength={2200} disabled={!canEdit} data-testid={`input-draft-instagram-${selected.id}`} /></label>
                   </div>
                   <label className="studio-edit-label">Hashtags<textarea rows={2} value={draft.hashtags} onChange={(event) => setDraft((value) => ({ ...value, hashtags: event.target.value }))} maxLength={1000} disabled={!canEdit} data-testid={`input-draft-hashtags-${selected.id}`} /></label>
-                  <label className="studio-edit-label">Image description<textarea rows={2} value={draft.altText} onChange={(event) => setDraft((value) => ({ ...value, altText: event.target.value }))} maxLength={1000} disabled={!canEdit} data-testid={`input-draft-alt-text-${selected.id}`} /></label>
+                   {selected.imageUrl && <label className="studio-edit-label">Image description<textarea rows={2} value={draft.altText} onChange={(event) => setDraft((value) => ({ ...value, altText: event.target.value }))} maxLength={1000} disabled={!canEdit} data-testid={`input-draft-alt-text-${selected.id}`} /></label>}
                   {selected.imageUrl && <div className="studio-image-review"><div className="studio-image-frame"><img src={selected.imageUrl} alt={draft.altText || 'Generated draft artwork'} data-testid={`img-draft-artwork-${selected.id}`} /></div><div className="studio-image-copy"><div className="apw-overline">03 / IMAGE REVIEW</div><h3>Check the artwork before it joins your library.</h3><p>Confirm the generated image is suitable for this business and its intended use. Review the image before approving.</p>{!assetId && !imageAlreadyApproved ? <><label className="studio-rights-confirm"><input type="checkbox" checked={imageRights} onChange={(event) => setImageRights(event.target.checked)} data-testid={`checkbox-image-rights-${selected.id}`} /><span>I have reviewed this image and confirm I have the rights needed to use it for this business.</span></label><button className="apw-button apw-button-secondary" onClick={approve} disabled={!imageRights || approveImage.isPending || !csrf.data?.csrf} data-testid={`button-approve-image-${selected.id}`}>{approveImage.isPending ? <LoaderCircle className="animate-spin" size={14} /> : <Check size={14} />}{approveImage.isPending ? 'Approving image' : 'Approve image for library'}</button></> : <div className="studio-approved-tag" data-testid={`status-image-approved-${selected.id}`}><Check size={14} /> Image approved for the business library</div>}</div></div>}
                   <div className="studio-draft-actions">
                     <button className="apw-button apw-button-secondary" onClick={saveCopy} disabled={!canEdit || updateCreative.isPending} data-testid={`button-save-copy-${selected.id}`}>{updateCreative.isPending ? <LoaderCircle className="animate-spin" size={14} /> : <Save size={14} />}{updateCreative.isPending ? 'Saving copy' : 'Save copy edits'}</button>
-                    <button className="apw-button apw-button-primary" onClick={sendToPlanner} disabled={!assetId} data-testid={`button-move-to-planner-${selected.id}`}>Review in planner <ArrowRight size={14} /></button>
+                     <button className="apw-button apw-button-primary" onClick={sendToPlanner} disabled={!canMoveToPlanner} data-testid={`button-move-to-planner-${selected.id}`}>Review in planner <ArrowRight size={14} /></button>
                   </div>
-                  {!assetId && <p className="studio-handoff-hint"><ImageIcon size={13} /> Approve the image to unlock planner handoff. Scheduling remains a separate decision.</p>}
+                   {!assetId && <p className="studio-handoff-hint"><ImageIcon size={13} /> Website drafts now generate text only. Choose or upload a photo in the planner before scheduling.</p>}
                 </article>}
               </div>
             )}
           </section>
         </main>
         <aside className="studio-aside">
-          <section className="studio-method-card">
+           <section className="studio-method-card">
             <div className="studio-method-orbit" /><div className="apw-overline">A CLEAR, HUMAN CHECKPOINT</div><h2>Useful ideas.<br />Your call.</h2>
-            <ol><li><span>01</span><div><strong>Website first</strong><small>Only your saved business-owned source informs drafts.</small></div></li><li><span>02</span><div><strong>Review the work</strong><small>Edit the copy and check the image before approving.</small></div></li><li><span>03</span><div><strong>Planner, by choice</strong><small>Nothing schedules or publishes without your next step.</small></div></li></ol>
+            <ol><li><span>01</span><div><strong>Website first</strong><small>Only your saved business-owned source informs drafts.</small></div></li><li><span>02</span><div><strong>Review the copy</strong><small>Edit the generated post text and hashtags.</small></div></li><li><span>03</span><div><strong>Planner, by choice</strong><small>Choose a photo before scheduling. Nothing publishes without your next step.</small></div></li></ol>
           </section>
-          <section className="studio-provider-note" data-testid="text-provider-disclosure"><Sparkles size={16} /><div><strong>How generation works</strong><p>OpenRouter generates text and bills usage to your OpenRouter account. Cloudflare Workers AI generates images and may have separate charges.</p><p>Generated work stays a draft until you review it and explicitly move it into the planner.</p></div></section>
+          <section className="studio-provider-note" data-testid="text-provider-disclosure"><Sparkles size={16} /><div><strong>How generation works</strong><p>OpenRouter generates post text and hashtags and bills usage to your OpenRouter account. Image generation is paused for website drafts.</p><p>Generated work stays a draft until you review it and explicitly move it into the planner.</p></div></section>
           <div className="studio-source-meta"><span>BUSINESS SOURCE</span><strong>{source.data?.websiteSource?.websiteUrl || 'No website saved'}</strong>{source.data?.websiteSource?.updatedAt && <small>Updated {formatDate(source.data.websiteSource.updatedAt)}</small>}</div>
         </aside>
       </div>

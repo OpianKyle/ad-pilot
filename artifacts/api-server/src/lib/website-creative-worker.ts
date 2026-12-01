@@ -1,10 +1,6 @@
 import type { RowDataPacket } from "mysql2/promise";
-import { createPrivateObjectPath, deletePrivateObject, savePrivateObject } from "./adpilot-storage";
 import { ensureAdpilotSchema } from "./adpilot-schema";
-import {
-  generateAdpilotSocialImage,
-  generateWebsiteSocialCopy,
-} from "./adpilot-ai-generation";
+import { generateWebsiteSocialCopy } from "./adpilot-ai-generation";
 import { logger } from "./logger";
 import { getMysqlPool, isMysqlConfigured } from "./mysql";
 import {
@@ -85,7 +81,7 @@ function websiteUrlFromSnapshot(snapshot: unknown): string {
   return normalizeWebsiteUrl(config.websiteUrl).href;
 }
 
-type DraftGenerationStage = "website" | "copy" | "image" | "storage";
+type DraftGenerationStage = "website" | "copy";
 
 function errorStatus(error: unknown): number | undefined {
   if (!error || typeof error !== "object" || !("status" in error)) return undefined;
@@ -101,16 +97,13 @@ function publicGenerationError(error: unknown, stage: DraftGenerationStage): str
   }
   if (status === 400 || status === 401 || status === 403) {
     if (stage === "copy") return "OpenRouter rejected the request. Check the API key and model access, then try again.";
-    if (stage === "image") return "Cloudflare rejected image generation. Check the account and Workers AI token permissions, then try again.";
-    if (stage === "storage") return "Private image storage rejected the upload. Check its access settings, then try again.";
   }
   if (status === 404 && stage === "copy") {
     return "The selected copy model is unavailable on OpenRouter.";
   }
   if (status === 429) {
     if (stage === "copy") return "OpenRouter rate limit or quota reached. Try again later.";
-    if (stage === "image") return "Cloudflare image-generation rate limit or quota reached. Try again later.";
-    return "A provider rate limit or quota was reached. Try again later.";
+    return "OpenRouter rate limit or quota reached. Try again later.";
   }
   if (status !== undefined && status >= 500) {
     return "A generation service is temporarily unavailable. Try again later.";
@@ -120,12 +113,6 @@ function publicGenerationError(error: unknown, stage: DraftGenerationStage): str
   }
   if (stage === "copy") {
     return "OpenRouter could not create the draft copy. Check OpenRouter access and try again.";
-  }
-  if (stage === "image") {
-    return "Cloudflare could not create the draft image. Check Workers AI access and try again.";
-  }
-  if (stage === "storage") {
-    return "The draft image could not be saved. Check private App Storage settings and try again.";
   }
   return "The website draft could not be generated. Check the website and try again.";
 }
@@ -156,27 +143,20 @@ async function failDraft(
 }
 
 async function generateDraft(draft: QueuedCreativeRow): Promise<void> {
-  let imagePath: string | undefined;
   let stage: DraftGenerationStage = "website";
   try {
     const websiteUrl = websiteUrlFromSnapshot(draft.configSnapshot);
     const evidence: WebsiteEvidence = await readPublicWebsite(websiteUrl);
     stage = "copy";
     const copy = await generateWebsiteSocialCopy(evidence);
-    stage = "image";
-    const image = await generateAdpilotSocialImage(copy.imagePrompt);
-    stage = "storage";
-    imagePath = createPrivateObjectPath("drafts", `${draft.id}.jpg`);
-    await savePrivateObject(imagePath, image, "image/jpeg");
     const content = buildWebsiteCreativeContent(evidence, copy);
     const [result] = await getMysqlPool().execute(
       `UPDATE adpilot_creatives
-       SET status = 'ready', content = ?, image_path = ?, error = NULL
+       SET status = 'ready', content = ?, image_path = NULL, error = NULL
        WHERE id = ? AND business_id = ? AND status = 'generating'`,
-      [JSON.stringify(content), imagePath, draft.id, draft.businessId],
+      [JSON.stringify(content), draft.id, draft.businessId],
     );
     if ("affectedRows" in result && result.affectedRows === 0) {
-      await deletePrivateObject(imagePath);
       return;
     }
     logger.info(
@@ -184,7 +164,6 @@ async function generateDraft(draft: QueuedCreativeRow): Promise<void> {
       "Website draft is ready for review",
     );
   } catch (error) {
-    if (imagePath) await deletePrivateObject(imagePath).catch(() => undefined);
     try {
       await failDraft(draft, error, stage);
     } catch (updateError) {

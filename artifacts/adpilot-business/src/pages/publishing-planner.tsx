@@ -110,7 +110,7 @@ export default function PublishingPlannerPage({
 
   useEffect(() => {
     if (!initialAiDraft) return;
-    setSelectedAssetId(initialAiDraft.assetId);
+    setSelectedAssetId(initialAiDraft.assetId ?? '');
     setCaption(initialAiDraft.caption);
     setHashtags(initialAiDraft.hashtags);
     setFormError('');

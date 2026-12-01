@@ -17,23 +17,24 @@ const evidence = {
   text: "Seasonal garden design and planting.",
 };
 
-test("website copy and approved image data populate the planner handoff", () => {
+test("website generation produces planner-ready text and hashtags without an image", () => {
   const content = buildWebsiteCreativeContent(evidence, {
     caption: "Thoughtful gardens, shaped for every season.",
     hashtags: "#GardenDesign #SeasonalPlanting",
-    imagePrompt: "A naturalistic garden with seasonal flowers and warm afternoon light.",
   });
 
-  const handoff = toApprovedAiCreative(content, "a".repeat(32));
+  const handoff = toApprovedAiCreative(content);
 
   assert.deepEqual(handoff, {
     caption: "Thoughtful gardens, shaped for every season.",
     hashtags: "#GardenDesign #SeasonalPlanting",
-    assetId: "a".repeat(32),
   });
   assert.equal(content.websiteUrl, evidence.websiteUrl);
   assert.equal(content.sourceUrl, evidence.pages[0].url);
   assert.equal(content.instagram, content.facebook);
+  assert.equal(content.headline, "Thoughtful gardens, shaped for every season.");
+  assert.equal("imagePrompt" in content, false);
+  assert.equal("altText" in content, false);
 });
 
 test("planner handoff prefers non-empty Instagram copy and trims the fields", () => {
