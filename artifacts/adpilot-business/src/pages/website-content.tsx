@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -46,10 +46,8 @@ const editableStatuses = ['ready'];
 
 function useCreativeSettings(creative: Creative | undefined) {
   const [draft, setDraft] = useState({ headline: '', facebook: '', instagram: '', hashtags: '', altText: '' });
-  const initializedForId = useRef<string | null>(null);
   useEffect(() => {
-    if (!creative || initializedForId.current === creative.id) return;
-    initializedForId.current = creative.id;
+    if (!creative) return;
     setDraft({
       headline: creative.content?.headline ?? '',
       facebook: creative.content?.facebook ?? '',
@@ -57,7 +55,14 @@ function useCreativeSettings(creative: Creative | undefined) {
       hashtags: creative.content?.hashtags ?? '',
       altText: creative.content?.altText ?? '',
     });
-  }, [creative?.id]);
+  }, [
+    creative?.id,
+    creative?.content?.headline,
+    creative?.content?.facebook,
+    creative?.content?.instagram,
+    creative?.content?.hashtags,
+    creative?.content?.altText,
+  ]);
   return [draft, setDraft] as const;
 }
 
