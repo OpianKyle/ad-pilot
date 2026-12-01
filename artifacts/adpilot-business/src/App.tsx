@@ -18,6 +18,7 @@ import PreviewWorkspace from '@/pages/preview-workspace';
 import MetaChannelsPage from '@/pages/meta-channels';
 import PublishingPlannerPage from '@/pages/publishing-planner';
 import WebsiteContentPage from '@/pages/website-content';
+import AdLibraryPage from '@/pages/ad-library';
 import CampaignsPage from '@/pages/campaigns';
 import type { ApprovedAiCreative } from '@/lib/creative-handoff';
 import {
@@ -224,6 +225,9 @@ function AppFrame() {
                 </Route>
                 <Route path="/studio">
                   {current.isLoading ? <WorkspaceLoading /> : user ? <WebsiteContentPage onApproved={handleAiCreativeApproved} /> : <Unauthenticated currentError={current.isError && httpStatus(current.error) !== 401 ? messageFrom(current.error, 'We couldn’t check your session. Please sign in to continue.') : null} />}
+                </Route>
+                <Route path="/ad-library">
+                  {current.isLoading ? <WorkspaceLoading /> : user ? <AdLibraryPage onMoveToPlanner={handleAiCreativeApproved} /> : <Unauthenticated currentError={current.isError && httpStatus(current.error) !== 401 ? messageFrom(current.error, 'We couldn’t check your session. Please sign in to continue.') : null} />}
                 </Route>
                 <Route>
                   {current.isLoading ? (

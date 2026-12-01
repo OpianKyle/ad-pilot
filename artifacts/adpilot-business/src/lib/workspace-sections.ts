@@ -5,6 +5,7 @@ import {
   FileImage,
   FileText,
   LayoutDashboard,
+  Library,
   Radio,
   Settings2,
   Sparkles,
@@ -15,6 +16,7 @@ import type { LucideIcon } from 'lucide-react';
 export type PreviewSection =
   | 'overview'
   | 'studio'
+  | 'ad-library'
   | 'photos'
   | 'planner'
   | 'briefs'
@@ -33,6 +35,7 @@ export const workspaceSections: {
 }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, group: 'Workspace', path: '/' },
   { id: 'studio', label: 'Creative studio', icon: Sparkles, group: 'Workspace', path: '/studio' },
+  { id: 'ad-library', label: 'Ad library', icon: Library, group: 'Workspace', path: '/ad-library' },
   { id: 'photos', label: 'Brand photographs', icon: FileImage, group: 'Workspace', path: '/photos' },
   { id: 'planner', label: 'Publishing planner', icon: CalendarDays, group: 'Workspace', path: '/planner' },
   { id: 'briefs', label: 'Campaign briefs', icon: FileText, group: 'Campaigns', path: '/briefs' },

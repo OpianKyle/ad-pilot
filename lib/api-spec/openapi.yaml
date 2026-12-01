@@ -458,6 +458,34 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CreativeList"
+  /adpilot/creatives/library:
+    post:
+      operationId: saveAdpilotCreativeToLibrary
+      tags: [adpilot]
+      summary: Save a generated creative to the business ad library
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreativeLibraryInput"
+      responses:
+        "201":
+          description: Generated creative saved to the ad library
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Creative"
+        "422":
+          description: Creative content or image asset is invalid
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required: [error]
   /adpilot/website-source:
     get:
       operationId: getAdpilotWebsiteSource
@@ -1494,6 +1522,16 @@ components:
         altText:
           type: string
           maxLength: 1000
+        assetId:
+          type: string
+          pattern: "^[a-f0-9]{32}$"
+    CreativeLibraryInput:
+      type: object
+      additionalProperties: false
+      properties:
+        content:
+          $ref: "#/components/schemas/CreativeContent"
+      required: [content]
     CreativeContent:
       type: object
       properties:

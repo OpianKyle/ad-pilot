@@ -11,12 +11,15 @@ import {
   WandSparkles,
 } from 'lucide-react';
 import {
+  getListAdpilotCreativesQueryKey,
   getListAdpilotAssetsQueryKey,
+  useSaveAdpilotCreativeToLibrary,
   useCompleteAdpilotAssetUpload,
   useGenerateAdpilotAiCopy,
   useGenerateAdpilotAiImage,
   useGetCsrfToken,
   useRequestAdpilotAssetUpload,
+  useUpdateAdpilotCreative,
 } from '@workspace/api-client-react';
 import type {
   AiCreativeCopy,
@@ -44,6 +47,20 @@ function imageBlob(image: AiCreativeImage): Blob {
   return new Blob([buffer], { type: image.mimeType });
 }
 
+function libraryContent(creative: AiCreativeCopy, assetId?: string) {
+  const caption = creative.caption.trim();
+  return {
+    headline: caption.split(/\r?\n/, 1)[0]?.trim().slice(0, 75) ?? '',
+    facebook: caption,
+    instagram: caption,
+    hashtags: creative.hashtags.trim(),
+    direction: 'ai',
+    directionLabel: 'AI generated',
+    imagePrompt: creative.imagePrompt.trim(),
+    ...(assetId ? { assetId } : {}),
+  };
+}
+
 export default function AiCreativeWorkflow({
   onApproved,
 }: {
@@ -59,6 +76,8 @@ export default function AiCreativeWorkflow({
   const imageMutation = useGenerateAdpilotAiImage({ request: secureRequest });
   const requestUpload = useRequestAdpilotAssetUpload({ request: secureRequest });
   const completeUpload = useCompleteAdpilotAssetUpload({ request: secureRequest });
+  const saveCreative = useSaveAdpilotCreativeToLibrary({ request: secureRequest });
+  const updateCreative = useUpdateAdpilotCreative({ request: secureRequest });
 
   const [brief, setBrief] = useState({
     businessContext: '',
@@ -70,6 +89,8 @@ export default function AiCreativeWorkflow({
   const [creative, setCreative] = useState<AiCreativeCopy | null>(null);
   const [image, setImage] = useState<AiCreativeImage | null>(null);
   const [imageApproved, setImageApproved] = useState(false);
+  const [libraryCreativeId, setLibraryCreativeId] = useState<string | null>(null);
+  const [approvedAssetId, setApprovedAssetId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const imageUrl = useMemo(
@@ -82,6 +103,8 @@ export default function AiCreativeWorkflow({
     setError('');
     setImage(null);
     setImageApproved(false);
+    setLibraryCreativeId(null);
+    setApprovedAssetId(null);
     try {
       const result = await copyMutation.mutateAsync({
         data: {
@@ -93,6 +116,15 @@ export default function AiCreativeWorkflow({
         },
       });
       setCreative(result);
+      try {
+        const saved = await saveCreative.mutateAsync({
+          data: { content: libraryContent(result) },
+        });
+        setLibraryCreativeId(saved.id);
+        await queryClient.invalidateQueries({ queryKey: getListAdpilotCreativesQueryKey() });
+      } catch (saveError) {
+        setError(`Copy was generated but could not be saved to the Ad Library. ${describeError(saveError, 'Try again.')}`);
+      }
     } catch (requestError) {
       setError(describeError(requestError, 'OpenRouter could not draft the copy. Try again.'));
     }
@@ -103,6 +135,7 @@ export default function AiCreativeWorkflow({
     setError('');
     setImage(null);
     setImageApproved(false);
+    setApprovedAssetId(null);
     try {
       const result = await imageMutation.mutateAsync({
         data: { prompt: creative.imagePrompt.trim() },
@@ -118,40 +151,61 @@ export default function AiCreativeWorkflow({
     setSaving(true);
     setError('');
     try {
-      const file = imageBlob(image);
-      if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
-        throw new Error('This generated photo is larger than the planner limit.');
+      let assetId = approvedAssetId;
+      if (!assetId) {
+        const file = imageBlob(image);
+        if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
+          throw new Error('This generated photo is larger than the planner limit.');
+        }
+        const upload = await requestUpload.mutateAsync({
+          data: {
+            name: 'AI-generated social photo.jpg',
+            size: file.size,
+            contentType: 'image/jpeg',
+          },
+        });
+        const transfer = await fetch(upload.uploadUrl, {
+          method: 'PUT',
+          credentials: 'omit',
+          headers: { 'Content-Type': 'image/jpeg' },
+          body: file,
+        });
+        if (!transfer.ok) {
+          throw new Error(`Photo transfer failed (${transfer.status}). Try again.`);
+        }
+        const asset = await completeUpload.mutateAsync({
+          id: upload.id,
+          data: {
+            title: 'AI-generated social photo',
+            rightsConfirmed: true,
+          },
+        });
+        assetId = asset.id;
+        setApprovedAssetId(asset.id);
+        await queryClient.invalidateQueries({ queryKey: getListAdpilotAssetsQueryKey() });
       }
-      const upload = await requestUpload.mutateAsync({
-        data: {
-          name: 'AI-generated social photo.jpg',
-          size: file.size,
-          contentType: 'image/jpeg',
-        },
-      });
-      const transfer = await fetch(upload.uploadUrl, {
-        method: 'PUT',
-        credentials: 'omit',
-        headers: { 'Content-Type': 'image/jpeg' },
-        body: file,
-      });
-      if (!transfer.ok) {
-        throw new Error(`Photo transfer failed (${transfer.status}). Try again.`);
+
+      const content = libraryContent(creative, assetId);
+      if (libraryCreativeId) {
+        await updateCreative.mutateAsync({
+          id: libraryCreativeId,
+          data: {
+            headline: content.headline,
+            facebook: content.facebook,
+            instagram: content.instagram,
+            hashtags: content.hashtags,
+            assetId,
+          },
+        });
+      } else {
+        const saved = await saveCreative.mutateAsync({ data: { content } });
+        setLibraryCreativeId(saved.id);
       }
-      const asset = await completeUpload.mutateAsync({
-        id: upload.id,
-        data: {
-          title: 'AI-generated social photo',
-          rightsConfirmed: true,
-        },
-      });
-      await queryClient.invalidateQueries({
-        queryKey: getListAdpilotAssetsQueryKey(),
-      });
+      await queryClient.invalidateQueries({ queryKey: getListAdpilotCreativesQueryKey() });
       onApproved({
         caption: creative.caption.trim(),
         hashtags: creative.hashtags.trim(),
-        assetId: asset.id,
+        assetId,
       });
     } catch (requestError) {
       setError(describeError(requestError, 'The approved photo could not be added to the planner.'));
@@ -165,7 +219,9 @@ export default function AiCreativeWorkflow({
     imageMutation.isPending ||
     saving ||
     requestUpload.isPending ||
-    completeUpload.isPending;
+    completeUpload.isPending ||
+    saveCreative.isPending ||
+    updateCreative.isPending;
 
   return (
     <section className="apw-panel" data-testid="ai-creative-workflow">
@@ -263,7 +319,7 @@ export default function AiCreativeWorkflow({
               data-testid="button-ai-draft-copy"
             >
               {copyMutation.isPending ? <LoaderCircle className="animate-spin" size={15} /> : <Sparkles size={15} />}
-              {copyMutation.isPending ? 'Drafting copy…' : creative ? 'Draft copy again' : 'Draft copy with OpenRouter'}
+              {copyMutation.isPending ? 'Drafting copy…' : saveCreative.isPending ? 'Saving to Ad Library…' : creative ? 'Draft copy again' : 'Draft copy with OpenRouter'}
             </button>
             {!csrf.data?.csrf && <span className="text-xs text-[#858b8b]">Secure workspace check is loading.</span>}
           </div>
@@ -272,6 +328,11 @@ export default function AiCreativeWorkflow({
         {creative && (
           <div className="mt-7 grid gap-6 border-t border-[#e8e4da] pt-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,.8fr)]">
             <div className="space-y-4">
+              {libraryCreativeId && (
+                <p className="rounded-lg border border-[#d7dfd0] bg-[#f1f5ec] px-3 py-2 text-xs text-[#52664b]" role="status" data-testid="status-ai-saved-to-library">
+                  This generated ad is saved in the Ad Library.
+                </p>
+              )}
               <label className="block text-xs font-semibold text-[#414c50]">
                 Caption <span className="font-normal text-[#858b8b]">{creative.caption.length}/2,200</span>
                 <textarea

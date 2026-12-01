@@ -485,6 +485,8 @@ export interface CreativeEditInput {
   linkedin?: string;
   /** @maxLength 1000 */
   altText?: string;
+  /** @pattern ^[a-f0-9]{32}$ */
+  assetId?: string;
 }
 
 export interface CreativeContent {
@@ -506,6 +508,10 @@ export interface CreativeContent {
   sourcePages?: string[];
   [key: string]: unknown;
  }
+
+export interface CreativeLibraryInput {
+  content: CreativeContent;
+}
 
 export type CreativeStatus = typeof CreativeStatus[keyof typeof CreativeStatus];
 
@@ -938,6 +944,10 @@ export interface PaidCampaignList {
 
 export type ListCampaignsParams = {
 businessId: number;
+};
+
+export type SaveAdpilotCreativeToLibrary422 = {
+  error: string;
 };
 
 export type CompleteAdpilotMetaOAuthParams = {

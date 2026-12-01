@@ -11,6 +11,8 @@ import {
   GetAdpilotCreativeImageParams,
   GetAdpilotWebsiteSourceResponse,
   ListAdpilotCreativesResponse,
+  SaveAdpilotCreativeToLibraryBody,
+  SaveAdpilotCreativeToLibraryResponse,
   SaveAdpilotWebsiteSourceBody,
   SaveAdpilotWebsiteSourceResponse,
   UpdateAdpilotCreativeBody,
@@ -110,7 +112,11 @@ function toCreative(row: CreativeRow) {
     id: row.id,
     status: row.status,
     content,
-    imageUrl: row.imagePath ? `/api/adpilot/creatives/${row.id}/image` : null,
+    imageUrl: row.imagePath
+      ? `/api/adpilot/creatives/${row.id}/image`
+      : typeof content.assetId === "string"
+        ? `/api/adpilot/assets/${content.assetId}/content`
+        : null,
     error: row.error,
     scheduledAt: row.scheduledAt ? asIso(row.scheduledAt) : null,
     createdAt: asIso(row.createdAt),
@@ -129,6 +135,16 @@ async function findCreative(id: string, businessId: number): Promise<CreativeRow
     [id, businessId],
   );
   return rows[0];
+}
+
+async function hasApprovedBusinessAsset(assetId: string, businessId: number): Promise<boolean> {
+  const [rows] = await getMysqlPool().execute<RowDataPacket[]>(
+    `SELECT id FROM adpilot_media
+     WHERE id = ? AND business_id = ? AND status = 'ready' AND rights_confirmed = 1
+     LIMIT 1`,
+    [assetId, businessId],
+  );
+  return rows.length > 0;
 }
 
 async function respondWithDailyDraft(
@@ -317,6 +333,68 @@ router.get("/adpilot/creatives", async (req, res): Promise<void> => {
     res.json(ListAdpilotCreativesResponse.parse({ creatives: rows.map(toCreative) }));
   } catch (error) {
     logFailure(req, error, "list");
+    databaseUnavailable(res);
+  }
+});
+
+router.post("/adpilot/creatives/library", async (req, res): Promise<void> => {
+  if (!isMysqlConfigured()) {
+    databaseUnavailable(res);
+    return;
+  }
+  try {
+    if (!(await requireAdpilotCsrf(req, res))) return;
+    const context = await getAdpilotContext(req, res);
+    if (!context) return;
+    const parsed = SaveAdpilotCreativeToLibraryBody.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(422).json({ error: "Generated ad content could not be saved." });
+      return;
+    }
+    const content = parsed.data.content;
+    const facebook = content.facebook?.trim() ?? "";
+    const instagram = content.instagram?.trim() ?? "";
+    const hashtags = content.hashtags?.trim() ?? "";
+    if (
+      (!facebook && !instagram) ||
+      facebook.length > 1800 ||
+      instagram.length > 2200 ||
+      hashtags.length > 1000
+    ) {
+      res.status(422).json({ error: "Add valid post copy and hashtags before saving this ad." });
+      return;
+    }
+    if (
+      content.assetId &&
+      (!CREATIVE_ID.test(content.assetId) ||
+        !(await hasApprovedBusinessAsset(content.assetId, context.user.businessId)))
+    ) {
+      res.status(422).json({ error: "Choose an approved photo from this business's library." });
+      return;
+    }
+
+    const id = randomBytes(16).toString("hex");
+    await getMysqlPool().execute(
+      `INSERT INTO adpilot_creatives
+        (id, business_id, created_by, status, config_snapshot, content, daily_slot)
+       VALUES (?, ?, ?, 'ready', ?, ?, NULL)`,
+      [
+        id,
+        context.user.businessId,
+        context.user.id,
+        JSON.stringify({ type: "ai", source: "creative-studio" }),
+        JSON.stringify(content),
+      ],
+    );
+    const saved = await findCreative(id, context.user.businessId);
+    if (!saved) {
+      res.status(500).json({ error: "The generated ad could not be loaded after saving." });
+      return;
+    }
+    req.log.info({ creativeId: id, businessId: context.user.businessId }, "Generated ad saved to library");
+    res.status(201).json(SaveAdpilotCreativeToLibraryResponse.parse(toCreative(saved)));
+  } catch (error) {
+    logFailure(req, error, "library save");
     databaseUnavailable(res);
   }
 });
@@ -616,6 +694,13 @@ router.patch("/adpilot/creatives/:id", async (req, res): Promise<void> => {
     }
     if (creative.status !== "ready") {
       res.status(409).json({ error: "Only ready drafts can be edited." });
+      return;
+    }
+    if (
+      body.data.assetId &&
+      !(await hasApprovedBusinessAsset(body.data.assetId, context.user.businessId))
+    ) {
+      res.status(422).json({ error: "Choose an approved photo from this business's library." });
       return;
     }
     const content = { ...jsonObject(creative.content), ...body.data };

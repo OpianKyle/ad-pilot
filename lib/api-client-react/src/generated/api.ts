@@ -51,6 +51,7 @@ import type {
   CreativeCreateInput,
   CreativeEditInput,
   CreativeImageApprovalInput,
+  CreativeLibraryInput,
   CreativeList,
   CsrfToken,
   DashboardSummary,
@@ -78,6 +79,7 @@ import type {
   ProviderCredentialsInput,
   ProviderStatus,
   RegistrationInput,
+  SaveAdpilotCreativeToLibrary422,
   ScheduleInput,
   ScheduledPost,
   ScheduledPostInput,
@@ -2612,6 +2614,94 @@ export const useCreateAdpilotCreatives = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getCreateAdpilotCreativesMutationOptions(options), queryClient);
+    }
+
+export const getSaveAdpilotCreativeToLibraryUrl = () => {
+
+
+
+
+  return `/api/adpilot/creatives/library`
+}
+
+/**
+ * @summary Save a generated creative to the business ad library
+ */
+export const saveAdpilotCreativeToLibrary = async (creativeLibraryInput: CreativeLibraryInput, options?: Parameters<typeof customFetch>[1]): Promise<Creative> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<Creative>(getSaveAdpilotCreativeToLibraryUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(creativeLibraryInput)
+  }
+);}
+
+
+
+
+
+export const getSaveAdpilotCreativeToLibraryMutationKey = () => ['saveAdpilotCreativeToLibrary'] as const;
+
+export const getSaveAdpilotCreativeToLibraryMutationOptions = <TError = ErrorType<SaveAdpilotCreativeToLibrary422>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAdpilotCreativeToLibrary>>, TError,SaveAdpilotCreativeToLibraryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveAdpilotCreativeToLibrary>>, TError,SaveAdpilotCreativeToLibraryMutationVariables, TContext> => {
+
+const mutationKey = getSaveAdpilotCreativeToLibraryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveAdpilotCreativeToLibrary>>, SaveAdpilotCreativeToLibraryMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveAdpilotCreativeToLibrary(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveAdpilotCreativeToLibraryMutationResult = NonNullable<Awaited<ReturnType<typeof saveAdpilotCreativeToLibrary>>>
+    export type SaveAdpilotCreativeToLibraryMutationBody = BodyType<CreativeLibraryInput>
+    export type SaveAdpilotCreativeToLibraryMutationError = ErrorType<SaveAdpilotCreativeToLibrary422>
+    export type SaveAdpilotCreativeToLibraryMutationVariables = {data: BodyType<CreativeLibraryInput>}
+
+    /**
+ * @summary Save a generated creative to the business ad library
+ */
+export const useSaveAdpilotCreativeToLibrary = <TError = ErrorType<SaveAdpilotCreativeToLibrary422>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAdpilotCreativeToLibrary>>, TError,SaveAdpilotCreativeToLibraryMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveAdpilotCreativeToLibrary>>,
+        TError,
+        SaveAdpilotCreativeToLibraryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveAdpilotCreativeToLibraryMutationOptions(options), queryClient);
     }
 
 export const getGetAdpilotWebsiteSourceUrl = () => {

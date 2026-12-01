@@ -976,6 +976,64 @@ export const CreateAdpilotCreativesResponse = zod.object({
 
 
 /**
+ * @summary Save a generated creative to the business ad library
+ */
+export const SaveAdpilotCreativeToLibraryBody = zod.object({
+  "content": zod.object({
+  "headline": zod.string().optional(),
+  "facebook": zod.string().optional(),
+  "instagram": zod.string().optional(),
+  "linkedin": zod.string().optional(),
+  "altText": zod.string().optional(),
+  "direction": zod.string().optional(),
+  "directionLabel": zod.string().optional(),
+  "imageFormat": zod.string().optional(),
+  "hashtags": zod.string().optional(),
+  "imagePrompt": zod.string().optional(),
+  "websiteUrl": zod.string().optional(),
+  "sourceUrl": zod.string().optional(),
+  "sourceTitle": zod.string().optional(),
+  "sourceExcerpt": zod.string().optional(),
+  "assetId": zod.string().optional(),
+  "sourcePages": zod.array(zod.string()).optional()
+})
+})
+
+export const SaveAdpilotCreativeToLibraryResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['queued', 'generating', 'ready', 'scheduled', 'publishing', 'published', 'needs_attention', 'failed', 'archived', 'cancelled', 'held']),
+  "content": zod.union([zod.object({
+  "headline": zod.string().optional(),
+  "facebook": zod.string().optional(),
+  "instagram": zod.string().optional(),
+  "linkedin": zod.string().optional(),
+  "altText": zod.string().optional(),
+  "direction": zod.string().optional(),
+  "directionLabel": zod.string().optional(),
+  "imageFormat": zod.string().optional(),
+  "hashtags": zod.string().optional(),
+  "imagePrompt": zod.string().optional(),
+  "websiteUrl": zod.string().optional(),
+  "sourceUrl": zod.string().optional(),
+  "sourceTitle": zod.string().optional(),
+  "sourceExcerpt": zod.string().optional(),
+  "assetId": zod.string().optional(),
+  "sourcePages": zod.array(zod.string()).optional()
+}),zod.null()]),
+  "imageUrl": zod.string().nullable(),
+  "error": zod.string().nullable(),
+  "scheduledAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date(),
+  "deliveries": zod.array(zod.object({
+  "platform": zod.enum(['facebook', 'instagram', 'linkedin']),
+  "state": zod.string(),
+  "remoteId": zod.string().nullable(),
+  "error": zod.string().nullable()
+}))
+})
+
+
+/**
  * @summary Get the current business's website content settings
  */
 export const GetAdpilotWebsiteSourceResponse = zod.object({
@@ -1187,6 +1245,7 @@ export const updateAdpilotCreativeBodyLinkedinMax = 2900;
 
 export const updateAdpilotCreativeBodyAltTextMax = 1000;
 
+export const updateAdpilotCreativeBodyAssetIdRegExp = new RegExp('^[a-f0-9]{32}$');
 
 
 export const UpdateAdpilotCreativeBody = zod.object({
@@ -1195,7 +1254,8 @@ export const UpdateAdpilotCreativeBody = zod.object({
   "instagram": zod.string().max(updateAdpilotCreativeBodyInstagramMax).optional(),
   "hashtags": zod.string().max(updateAdpilotCreativeBodyHashtagsMax).optional(),
   "linkedin": zod.string().max(updateAdpilotCreativeBodyLinkedinMax).optional(),
-  "altText": zod.string().max(updateAdpilotCreativeBodyAltTextMax).optional()
+  "altText": zod.string().max(updateAdpilotCreativeBodyAltTextMax).optional(),
+  "assetId": zod.string().regex(updateAdpilotCreativeBodyAssetIdRegExp).optional()
 })
 
 export const UpdateAdpilotCreativeResponse = zod.object({

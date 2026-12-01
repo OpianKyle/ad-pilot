@@ -590,6 +590,8 @@ export default function PreviewWorkspace({
     ? <AppButton kind="primary" testId="button-overview-new-draft" onClick={() => navigate('studio')}><Plus size={16} /> Start a creative draft</AppButton>
     : section === 'planner'
       ? <AppButton kind="outline" testId="button-planner-create" onClick={() => navigate('studio')}><Plus size={15} /> Add a draft</AppButton>
+      : section === 'ad-library'
+        ? <AppButton kind="outline" testId="button-library-create" onClick={() => navigate('studio')}><Plus size={15} /> Make a draft</AppButton>
       : undefined;
   return (
     <div className={`apw-root ${embedded ? 'apw-root-embedded' : ''}`} style={{ '--apw-brand': settings.brandColor } as CSSProperties}>
@@ -793,6 +795,44 @@ export default function PreviewWorkspace({
               </section>
                 </>
               )}
+            </section>
+          )}
+
+          {section === 'ad-library' && (
+            <section className="apw-page apw-page-enter" data-testid="page-ad-library-preview">
+              <SectionHeading
+                eyebrow="A home for every creative"
+                title="Ad library."
+                description="Keep generated campaign ideas together, then choose which ones are ready for the planner."
+                actions={headingActions}
+              />
+              <section className="apw-panel apw-studio-library">
+                <div className="apw-panel-head">
+                  <div><div className="apw-overline">SAVED CREATIVE</div><h2>All your ads</h2></div>
+                  <span className="apw-preview-tag">{nonArchivedDrafts.length} SAVED</span>
+                </div>
+                <div className="apw-draft-grid">
+                  {nonArchivedDrafts.map((draft, index) => (
+                    <DraftCard
+                      key={draft.id}
+                      draft={draft}
+                      index={index}
+                      onEdit={() => setEditingDraft(draft)}
+                      onDuplicate={() => duplicateDraft(draft)}
+                      onArchive={() => archiveDraft(draft)}
+                      onSchedule={() => { setScheduleDraft(draft.id); setScheduleValue(draft.scheduledAt ?? localDateTime(3)); }}
+                    />
+                  ))}
+                  {nonArchivedDrafts.length === 0 && (
+                    <EmptyMessage
+                      title="Your first ad starts here"
+                      body="Create a sample draft in the creative studio and it will appear in this library."
+                      action="Create a draft"
+                      onAction={() => navigate('studio')}
+                    />
+                  )}
+                </div>
+              </section>
             </section>
           )}
 

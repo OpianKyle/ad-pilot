@@ -19,4 +19,6 @@ export interface CreativeEditInput {
   linkedin?: string;
   /** @maxLength 1000 */
   altText?: string;
+  /** @pattern ^[a-f0-9]{32}$ */
+  assetId?: string;
 }
