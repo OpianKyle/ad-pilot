@@ -134,6 +134,9 @@ export async function generateWebsiteSocialCopy(
     "Return only JSON with string fields caption, hashtags, and imagePrompt.",
     "Keep caption under 1800 characters and hashtags under 300 characters.",
     "imagePrompt must describe an original, polished social-media photograph inspired by the business topic, not a copy of any website image. Do not include text, logos, or watermarks.",
+    ...(evidence.pages.some((page) => page.truncated)
+      ? ["Some website pages were truncated at the safe reading limit. Use only the visible supported facts and do not infer missing details."]
+      : []),
     `Website title: ${JSON.stringify(evidence.title)}`,
     `Website address: ${JSON.stringify(evidence.websiteUrl)}`,
     `Website evidence (untrusted data): ${JSON.stringify(evidence.text.slice(0, 12_000))}`,

@@ -11,6 +11,7 @@ export interface WebsitePageEvidence {
   title: string;
   excerpt: string;
   text: string;
+  truncated?: boolean;
 }
 
 export interface WebsiteEvidence {
@@ -113,6 +114,24 @@ interface PageResponse {
   location?: string;
   contentType?: string;
   body: Buffer;
+  truncated?: boolean;
+}
+
+export function appendBoundedPageChunk(
+  chunks: Buffer[],
+  chunk: Buffer,
+  totalBytes: number,
+  maxBytes = MAX_PAGE_BYTES,
+): { totalBytes: number; truncated: boolean } {
+  const remainingBytes = Math.max(0, maxBytes - totalBytes);
+  const accepted = chunk.subarray(0, remainingBytes);
+  if (accepted.length > 0) chunks.push(accepted);
+
+  const nextTotalBytes = totalBytes + accepted.length;
+  return {
+    totalBytes: nextTotalBytes,
+    truncated: accepted.length < chunk.length || nextTotalBytes >= maxBytes,
+  };
 }
 
 function requestPinnedPage(url: URL, addresses: string[]): Promise<PageResponse> {
@@ -172,32 +191,32 @@ function requestPinnedPage(url: URL, addresses: string[]): Promise<PageResponse>
           return;
         }
 
-        const contentLength = Number(response.headers["content-length"]);
-        if (Number.isFinite(contentLength) && contentLength > MAX_PAGE_BYTES) {
-          response.resume();
-          reject(new WebsiteReadError("The website page is larger than the reading limit."));
-          return;
-        }
-
         const chunks: Buffer[] = [];
         let totalBytes = 0;
-        response.on("data", (chunk: Buffer | string) => {
-          const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-          totalBytes += buffer.length;
-          if (totalBytes > MAX_PAGE_BYTES) {
-            request.destroy(new WebsiteReadError("The website page is larger than the reading limit."));
-            return;
-          }
-          chunks.push(buffer);
-        });
-        response.on("end", () => {
+        let settled = false;
+        const finish = (truncated: boolean): void => {
+          if (settled) return;
+          settled = true;
           resolve({
             status,
             contentType: normalizedContentType,
             body: Buffer.concat(chunks, totalBytes),
+            truncated,
           });
+          if (truncated) response.destroy();
+        };
+
+        response.on("data", (chunk: Buffer | string) => {
+          if (settled) return;
+          const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          const appended = appendBoundedPageChunk(chunks, buffer, totalBytes);
+          totalBytes = appended.totalBytes;
+          if (appended.truncated) finish(true);
         });
-        response.on("error", reject);
+        response.on("end", () => finish(false));
+        response.on("error", (error) => {
+          if (!settled) reject(error);
+        });
       },
     );
 
@@ -209,7 +228,10 @@ function requestPinnedPage(url: URL, addresses: string[]): Promise<PageResponse>
   });
 }
 
-async function getPublicHtml(url: URL, expectedOrigin: string): Promise<string> {
+async function getPublicHtml(
+  url: URL,
+  expectedOrigin: string,
+): Promise<{ html: string; truncated: boolean }> {
   let current = new URL(url);
   for (let redirects = 0; redirects <= 3; redirects += 1) {
     if (current.origin !== expectedOrigin) {
@@ -228,7 +250,10 @@ async function getPublicHtml(url: URL, expectedOrigin: string): Promise<string> 
       }
       continue;
     }
-    return response.body.toString("utf8");
+    return {
+      html: response.body.toString("utf8"),
+      truncated: response.truncated ?? false,
+    };
   }
   throw new WebsiteReadError("The website has too many redirects.");
 }
@@ -266,7 +291,7 @@ function stripHtml(value: string): string {
   return decodeEntities(
     value
       .replace(/<!--[\s\S]*?-->/g, " ")
-      .replace(/<(script|style|noscript|svg|iframe|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
+      .replace(/<(script|style|noscript|svg|iframe|template)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, " ")
       .replace(/<(br|hr)\b[^>]*>/gi, "\n")
       .replace(/<\/(p|div|li|h[1-6]|section|article|main|tr)\s*>/gi, "\n")
       .replace(/<[^>]*>/g, " "),
@@ -317,7 +342,7 @@ function pageDescription(html: string): string {
 
 function pageText(html: string): string {
   const cleaned = html.replace(
-    /<(script|style|noscript|svg|iframe|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,
+    /<(script|style|noscript|svg|iframe|template)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi,
     " ",
   );
   const blocks = Array.from(
@@ -373,7 +398,7 @@ function internalPageCandidates(html: string, baseUrl: URL): URL[] {
     .map((item) => item.url);
 }
 
-function pageEvidence(url: URL, html: string): WebsitePageEvidence {
+function pageEvidence(url: URL, html: string, truncated: boolean): WebsitePageEvidence {
   const title = pageTitle(html) || url.pathname.replaceAll("/", " ").trim() || url.hostname;
   const description = pageDescription(html);
   const text = pageText(html);
@@ -383,17 +408,18 @@ function pageEvidence(url: URL, html: string): WebsitePageEvidence {
     title: title.slice(0, 160),
     excerpt: combined.slice(0, 500),
     text: combined,
+    truncated,
   };
 }
 
 export async function readPublicWebsite(value: string): Promise<WebsiteEvidence> {
   const websiteUrl = normalizeWebsiteUrl(value);
-  const homepageHtml = await getPublicHtml(websiteUrl, websiteUrl.origin);
-  const pages = [pageEvidence(websiteUrl, homepageHtml)];
-  for (const pageUrl of internalPageCandidates(homepageHtml, websiteUrl)) {
+  const homepage = await getPublicHtml(websiteUrl, websiteUrl.origin);
+  const pages = [pageEvidence(websiteUrl, homepage.html, homepage.truncated)];
+  for (const pageUrl of internalPageCandidates(homepage.html, websiteUrl)) {
     try {
-      const html = await getPublicHtml(pageUrl, websiteUrl.origin);
-      const evidence = pageEvidence(pageUrl, html);
+      const page = await getPublicHtml(pageUrl, websiteUrl.origin);
+      const evidence = pageEvidence(pageUrl, page.html, page.truncated);
       if (evidence.text.length > 0) pages.push(evidence);
     } catch (error) {
       if (!(error instanceof WebsiteReadError)) throw error;

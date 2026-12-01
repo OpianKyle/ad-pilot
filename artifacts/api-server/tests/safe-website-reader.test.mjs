@@ -4,6 +4,7 @@ import {
   getLocalSchedule,
   isValidTimeZone,
   normalizeWebsiteUrl,
+  appendBoundedPageChunk,
   WebsiteReadError,
 } from "../src/lib/safe-website-reader.ts";
 
@@ -24,6 +25,17 @@ test("rejects unsafe or unsupported website URLs before fetching", () => {
   ]) {
     assert.throws(() => normalizeWebsiteUrl(address), WebsiteReadError, address);
   }
+});
+
+test("keeps a bounded prefix when a page chunk exceeds the reading limit", () => {
+  const chunks = [];
+  const first = appendBoundedPageChunk(chunks, Buffer.from("head"), 0, 8);
+  const second = appendBoundedPageChunk(chunks, Buffer.from("page-is-large"), first.totalBytes, 8);
+
+  assert.equal(first.truncated, false);
+  assert.equal(second.truncated, true);
+  assert.equal(second.totalBytes, 8);
+  assert.equal(Buffer.concat(chunks).toString(), "headpage");
 });
 
 test("validates timezone values and derives the local daily slot", () => {
