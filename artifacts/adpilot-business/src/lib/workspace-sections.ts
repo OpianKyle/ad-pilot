@@ -42,3 +42,13 @@ export const workspaceSections: {
   { id: 'activity', label: 'Activity history', icon: Activity, group: 'Business', path: '/activity' },
   { id: 'owner', label: 'Owner preview', icon: Users, group: 'Business', path: '/owner' },
 ];
+
+const hiddenNavigationSections: PreviewSection[] = ['briefs', 'paid', 'connections', 'brand'];
+
+export const workspaceNavigationSections = workspaceSections.filter(
+  (section) => !hiddenNavigationSections.includes(section.id),
+);
+
+export const workspaceNavigationGroups = [
+  ...new Set(workspaceNavigationSections.map((section) => section.group)),
+];

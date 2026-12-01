@@ -20,7 +20,11 @@ import PublishingPlannerPage from '@/pages/publishing-planner';
 import WebsiteContentPage from '@/pages/website-content';
 import CampaignsPage from '@/pages/campaigns';
 import type { ApprovedAiCreative } from '@/lib/creative-handoff';
-import { workspaceSections } from '@/lib/workspace-sections';
+import {
+  workspaceNavigationGroups,
+  workspaceNavigationSections,
+  workspaceSections,
+} from '@/lib/workspace-sections';
 import {
   ArrowDownRight,
   ArrowRight,
@@ -148,10 +152,10 @@ function AppFrame() {
             {user && <div className="apw-demo-pill"><span />{isLivePublishingRoute ? 'LIVE CHANNELS' : 'SECTION PREVIEW'}</div>}
             <nav className={`apw-nav ${user ? '' : 'apw-auth-nav'}`}>
               {user ? (
-                (['Workspace', 'Campaigns', 'Business'] as const).map((group) => (
+                workspaceNavigationGroups.map((group) => (
                   <div className="apw-nav-group" key={group}>
                     <div className="apw-nav-heading">{group}</div>
-                    {workspaceSections.filter((section) => section.group === group).map(({ id, label, icon: Icon, path }) => (
+                    {workspaceNavigationSections.filter((section) => section.group === group).map(({ id, label, icon: Icon, path }) => (
                       <Link
                         key={id}
                         href={path}
@@ -169,7 +173,6 @@ function AppFrame() {
                 <div className="apw-nav-group">
                   <div className="apw-nav-heading">Workspace</div>
                   <Link href="/" className={`apw-nav-item ${location === '/' ? 'apw-nav-selected' : ''}`} aria-current={location === '/' ? 'page' : undefined} data-testid="link-dashboard"><LayoutDashboard size={17} strokeWidth={1.8} /><span>Overview</span></Link>
-                  <Link href="/campaigns" className={`apw-nav-item ${location === '/campaigns' ? 'apw-nav-selected' : ''}`} aria-current={location === '/campaigns' ? 'page' : undefined} data-testid="link-campaigns"><FileText size={17} strokeWidth={1.8} /><span>Campaigns</span></Link>
                 </div>
               )}
             </nav>

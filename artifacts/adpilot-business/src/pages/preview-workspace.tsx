@@ -30,7 +30,11 @@ import {
   X,
 } from 'lucide-react';
 import { Link } from 'wouter';
-import { workspaceSections, type PreviewSection } from '@/lib/workspace-sections';
+import {
+  workspaceNavigationGroups,
+  workspaceNavigationSections,
+  type PreviewSection,
+} from '@/lib/workspace-sections';
 import AiCreativeWorkflow from '@/components/ai-creative-workflow';
 import type { ApprovedAiCreative } from '@/lib/creative-handoff';
 type Section = PreviewSection;
@@ -108,7 +112,7 @@ const directions = [
   'Business owner at work',
   'Life milestone',
 ];
-const sections = workspaceSections;
+const sections = workspaceNavigationSections;
 
 function localDateTime(daysFromToday: number, hour = 9) {
   const date = new Date();
@@ -600,7 +604,7 @@ export default function PreviewWorkspace({
           </div>
           <div className="apw-demo-pill"><span />LOCAL DEMO</div>
           <nav className="apw-nav">
-            {(['Workspace', 'Campaigns', 'Business'] as const).map((group) => (
+            {workspaceNavigationGroups.map((group) => (
               <div className="apw-nav-group" key={group}>
                 <div className="apw-nav-heading">{group}</div>
                 {sections.filter((item) => item.group === group).map(({ id, label, icon: Icon }) => (
