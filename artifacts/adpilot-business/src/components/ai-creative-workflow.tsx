@@ -94,7 +94,7 @@ export default function AiCreativeWorkflow({
       });
       setCreative(result);
     } catch (requestError) {
-      setError(describeError(requestError, 'Gemini could not draft the copy. Try again.'));
+      setError(describeError(requestError, 'OpenRouter could not draft the copy. Try again.'));
     }
   }
 
@@ -171,7 +171,7 @@ export default function AiCreativeWorkflow({
     <section className="apw-panel" data-testid="ai-creative-workflow">
       <div className="apw-panel-head apw-panel-head-lined">
         <div>
-          <div className="apw-overline">GEMINI COPY · CLOUDFLARE PHOTO</div>
+          <div className="apw-overline">OPENROUTER COPY · CLOUDFLARE PHOTO</div>
           <h2>Build a post, then review it.</h2>
         </div>
         <span className="apw-setup-step">APPROVAL REQUIRED</span>
@@ -179,8 +179,11 @@ export default function AiCreativeWorkflow({
 
       <div className="p-5 md:p-7">
         <p className="max-w-3xl text-sm leading-6 text-[#72777b]">
-          Gemini drafts editable copy. Workers AI makes a photo. Nothing is saved to
+          OpenRouter drafts editable copy. Workers AI makes a photo. Nothing is saved to
           the business library or published until you review and approve it.
+        </p>
+        <p className="mt-2 text-xs leading-5 text-[#858b8b]">
+          Copy requests are billed through your OpenRouter account. Photo generation may have separate provider charges.
         </p>
 
         <form onSubmit={(event) => void draftCopy(event)} className="mt-5">
@@ -260,7 +263,7 @@ export default function AiCreativeWorkflow({
               data-testid="button-ai-draft-copy"
             >
               {copyMutation.isPending ? <LoaderCircle className="animate-spin" size={15} /> : <Sparkles size={15} />}
-              {copyMutation.isPending ? 'Drafting copy…' : creative ? 'Draft copy again' : 'Draft copy with Gemini'}
+              {copyMutation.isPending ? 'Drafting copy…' : creative ? 'Draft copy again' : 'Draft copy with OpenRouter'}
             </button>
             {!csrf.data?.csrf && <span className="text-xs text-[#858b8b]">Secure workspace check is loading.</span>}
           </div>

@@ -100,12 +100,15 @@ function publicGenerationError(error: unknown, stage: DraftGenerationStage): str
     return error.message;
   }
   if (status === 400 || status === 401 || status === 403) {
-    if (stage === "copy") return "Gemini rejected the request. Check the API key and model access, then try again.";
+    if (stage === "copy") return "OpenRouter rejected the request. Check the API key and model access, then try again.";
     if (stage === "image") return "Cloudflare rejected image generation. Check the account and Workers AI token permissions, then try again.";
     if (stage === "storage") return "Private image storage rejected the upload. Check its access settings, then try again.";
   }
+  if (status === 404 && stage === "copy") {
+    return "The selected copy model is unavailable on OpenRouter.";
+  }
   if (status === 429) {
-    if (stage === "copy") return "Gemini rate limit or quota reached. Try again later.";
+    if (stage === "copy") return "OpenRouter rate limit or quota reached. Try again later.";
     if (stage === "image") return "Cloudflare image-generation rate limit or quota reached. Try again later.";
     return "A provider rate limit or quota was reached. Try again later.";
   }
@@ -116,7 +119,7 @@ function publicGenerationError(error: unknown, stage: DraftGenerationStage): str
     return "Draft generation timed out. Try again.";
   }
   if (stage === "copy") {
-    return "Gemini could not create the draft copy. Check Gemini access and try again.";
+    return "OpenRouter could not create the draft copy. Check OpenRouter access and try again.";
   }
   if (stage === "image") {
     return "Cloudflare could not create the draft image. Check Workers AI access and try again.";

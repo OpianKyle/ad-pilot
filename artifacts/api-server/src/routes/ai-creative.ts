@@ -1,10 +1,8 @@
-import { GoogleGenAI } from "@google/genai";
 import { Router, type IRouter, type Request } from "express";
 import { rateLimit } from "express-rate-limit";
 import sharp from "sharp";
 import {
   GenerateAdpilotAiCopyBody,
-  GenerateAdpilotAiCopyResponse,
   GenerateAdpilotAiImageBody,
   GenerateAdpilotAiImageResponse,
 } from "@workspace/api-zod";
@@ -12,6 +10,7 @@ import {
   getAdpilotContext,
   requireAdpilotCsrf,
 } from "../lib/adpilot-auth";
+import { generateAdpilotSocialCopy } from "../lib/adpilot-ai-generation";
 
 const router: IRouter = Router();
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -56,20 +55,23 @@ function logProviderFailure(req: Request, provider: string, error: unknown): voi
   );
 }
 
-function geminiFailureMessage(status: number | undefined): string {
+function openRouterFailureMessage(status: number | undefined): string {
+  if (status === 503) {
+    return "OpenRouter is not configured on the server.";
+  }
   if (status === 401 || status === 403) {
-    return "Gemini denied this request. Check the API key’s access and the project’s Gemini API permissions.";
+    return "OpenRouter denied this request. Check the API key and model access.";
   }
   if (status === 404) {
-    return "The configured Gemini model is unavailable to this project.";
+    return "The selected model is unavailable on OpenRouter.";
   }
   if (status === 429) {
-    return "Gemini’s request limit or quota was reached. Wait before trying again or review the project quota.";
+    return "OpenRouter’s request limit or quota was reached. Wait before trying again.";
   }
   if (status === 400) {
-    return "Gemini rejected this request. Try a shorter brief and check the model’s API access.";
+    return "OpenRouter rejected this request. Try a shorter brief.";
   }
-  return "Gemini could not draft this post. Try again.";
+  return "OpenRouter could not draft this post. Try again.";
 }
 
 function copyPrompt(input: {
@@ -107,30 +109,13 @@ router.post("/adpilot/ai/copy", generationLimit, async (req, res): Promise<void>
     return;
   }
 
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) {
-    res.status(503).json({ error: "Gemini is not configured on the server." });
-    return;
-  }
-
   try {
-    const client = new GoogleGenAI({ apiKey });
-    const result = await client.models.generateContent({
-      model: "gemini-3.5-flash-lite",
-      contents: copyPrompt(parsed.data),
-      config: {
-        responseMimeType: "application/json",
-        maxOutputTokens: 8192,
-        temperature: 0.65,
-      },
-    });
-    const text = result.text?.trim();
-    if (!text) throw new Error("Gemini returned no copy.");
-    const response = GenerateAdpilotAiCopyResponse.parse(JSON.parse(text));
+    const response = await generateAdpilotSocialCopy(copyPrompt(parsed.data));
     res.json(response);
   } catch (error) {
-    logProviderFailure(req, "Gemini", error);
-    res.status(502).json({ error: geminiFailureMessage(providerStatus(error)) });
+    const status = providerStatus(error);
+    logProviderFailure(req, "OpenRouter", error);
+    res.status(status === 503 ? 503 : 502).json({ error: openRouterFailureMessage(status) });
   }
 });
 

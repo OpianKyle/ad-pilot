@@ -297,7 +297,7 @@ export default function WebsiteContentPage({ onApproved }: { onApproved: (draft:
             <div className="studio-method-orbit" /><div className="apw-overline">A CLEAR, HUMAN CHECKPOINT</div><h2>Useful ideas.<br />Your call.</h2>
             <ol><li><span>01</span><div><strong>Website first</strong><small>Only your saved business-owned source informs drafts.</small></div></li><li><span>02</span><div><strong>Review the work</strong><small>Edit the copy and check the image before approving.</small></div></li><li><span>03</span><div><strong>Planner, by choice</strong><small>Nothing schedules or publishes without your next step.</small></div></li></ol>
           </section>
-          <section className="studio-provider-note" data-testid="text-provider-disclosure"><Sparkles size={16} /><div><strong>How generation works</strong><p>Gemini generates text. Cloudflare Workers AI generates images. Provider usage may incur charges.</p><p>Generated work stays a draft until you review it and explicitly move it into the planner.</p></div></section>
+          <section className="studio-provider-note" data-testid="text-provider-disclosure"><Sparkles size={16} /><div><strong>How generation works</strong><p>OpenRouter generates text and bills usage to your OpenRouter account. Cloudflare Workers AI generates images and may have separate charges.</p><p>Generated work stays a draft until you review it and explicitly move it into the planner.</p></div></section>
           <div className="studio-source-meta"><span>BUSINESS SOURCE</span><strong>{source.data?.websiteSource?.websiteUrl || 'No website saved'}</strong>{source.data?.websiteSource?.updatedAt && <small>Updated {formatDate(source.data.websiteSource.updatedAt)}</small>}</div>
         </aside>
       </div>
