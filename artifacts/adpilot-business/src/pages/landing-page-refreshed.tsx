@@ -1,5 +1,5 @@
 import './landing-page-refreshed.css';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import {
   ArrowDown, ArrowRight, ArrowUpRight, Check, ChevronDown, CircleHelp,
@@ -42,6 +42,31 @@ const questions = [
 export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openQuestion, setOpenQuestion] = useState<number | null>(0);
+
+  useEffect(() => {
+    const page = document.querySelector<HTMLElement>('.apr');
+    if (!page || !('IntersectionObserver' in window)) return;
+
+    const revealTargets = page.querySelectorAll<HTMLElement>('[data-reveal]');
+    if (!revealTargets.length) return;
+
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          currentObserver.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+
+    revealTargets.forEach((target) => observer.observe(target));
+    page.classList.add('apr-motion-ready');
+
+    return () => {
+      page.classList.remove('apr-motion-ready');
+      observer.disconnect();
+    };
+  }, []);
 
   return (
     <main className="apr">
@@ -88,17 +113,17 @@ export default function LandingPage() {
       </section>
 
       <section className="apr-intro apr-container" id="how-it-works">
-        <div className="apr-side-label"><span className="apr-index">A GOOD PLACE TO BEGIN</span></div>
-        <div className="apr-intro-copy">
-          <h2>Campaign work can feel lighter<br />when it has <em>somewhere to land.</em></h2>
+        <div className="apr-side-label" data-reveal="left"><span className="apr-index">A GOOD PLACE TO BEGIN</span></div>
+        <div className="apr-intro-copy" data-reveal>
+          <h2>Campaign work can feel lighter when it has <em>somewhere to land.</em></h2>
           <p>AdPilot is a practical workspace for the thinking around your social campaigns. Gather the useful bits, find a direction, and keep a draft moving when you’re ready.</p>
           <div className="apr-steps">
-            <article className="apr-step"><span className="apr-step-number">01</span><div><h3>Start with what matters</h3><p>Set a simple brief around your audience, offer and point of view.</p></div></article>
-            <article className="apr-step"><span className="apr-step-number">02</span><div><h3>Shape a draft</h3><p>Try a creative direction and bring your brand choices along with you.</p></div></article>
-            <article className="apr-step"><span className="apr-step-number">03</span><div><h3>Choose the next step</h3><p>Keep it in drafts, plan a rhythm, or come back to it later. The call is yours.</p></div></article>
+            <article className="apr-step" data-reveal><span className="apr-step-number">01</span><div><h3>Start with what matters</h3><p>Set a simple brief around your audience, offer and point of view.</p></div></article>
+            <article className="apr-step" data-reveal><span className="apr-step-number">02</span><div><h3>Shape a draft</h3><p>Try a creative direction and bring your brand choices along with you.</p></div></article>
+            <article className="apr-step" data-reveal><span className="apr-step-number">03</span><div><h3>Choose the next step</h3><p>Keep it in drafts, plan a rhythm, or come back to it later. The call is yours.</p></div></article>
           </div>
         </div>
-        <aside className="apr-note-panel">
+        <aside className="apr-note-panel" data-reveal="right">
           <div className="apr-note-top"><span>THE ADPILOT WAY</span><Sparkles size={17} /></div>
           <div className="apr-quote">“</div>
           <p>Make the work useful.<br />Keep the decision human.</p>
@@ -108,14 +133,14 @@ export default function LandingPage() {
 
       <section className="apr-showcase" id="workspace">
         <div className="apr-container">
-          <div className="apr-showcase-title">
+          <div className="apr-showcase-title" data-reveal>
             <div><div className="apr-eyebrow"><span /> A look inside</div><h2>See the work.<br /><em>Then decide.</em></h2></div>
             <p>These are sample screens from the AdPilot workspace. They show the kind of work the space is for—not a live account or a promise to publish.</p>
           </div>
-          <div className="apr-preview-label" role="note" data-testid="status-landing-preview"><ShieldCheck size={14} /><strong>Sample workspace preview</strong><i /> Browser-local demo actions only <i /> No connected channels</div>
+          <div className="apr-preview-label" role="note" data-reveal data-testid="status-landing-preview"><ShieldCheck size={14} /><strong>Sample workspace preview</strong><i /> Browser-local demo actions only <i /> No connected channels</div>
           <div className="apr-screen-list">
             {previewScreens.map((screen) => (
-              <article className="apr-screen-row" key={screen.label} data-testid={`card-landing-screen-${screen.section}`}>
+              <article className="apr-screen-row" key={screen.label} data-reveal data-testid={`card-landing-screen-${screen.section}`}>
                 <div className="apr-screen-copy">
                   <span className="apr-index">{screen.label}</span>
                   <h3>{screen.title}</h3><p>{screen.copy}</p>
@@ -134,7 +159,7 @@ export default function LandingPage() {
       </section>
 
       <section className="apr-audience">
-        <div className="apr-container apr-audience-inner">
+        <div className="apr-container apr-audience-inner" data-reveal>
           <div className="apr-index">MADE FOR THE WORK BEHIND THE POST</div>
           <h2>For people who do<br />the marketing <em>themselves.</em></h2>
           <div className="apr-audience-bottom">
@@ -144,15 +169,15 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <section className="apr-trust apr-container">
+      <section className="apr-trust apr-container" data-reveal>
         <div className="apr-trust-mark"><ShieldCheck size={21} /></div>
         <div><span className="apr-index">CLEAR BY DESIGN</span><h2>A preview is a preview.</h2><p>The sample workspace uses browser-local demonstration data. Its actions don’t connect to social channels, send anything externally, or publish posts. Sign up to create your own workspace and decide how to use it.</p></div>
         <Link href="/preview" className="apr-text-link" data-testid="link-landing-preview-details">Read the preview details <ArrowRight size={15} /></Link>
       </section>
 
       <section className="apr-faq apr-container" id="questions">
-        <div className="apr-faq-head"><div className="apr-eyebrow"><span /> A few useful answers</div><h2>Before you step in.</h2><p>Good tools should be clear about what they do—and what they don’t.</p></div>
-        <div className="apr-faq-list">
+        <div className="apr-faq-head" data-reveal="left"><div className="apr-eyebrow"><span /> A few useful answers</div><h2>Before you step in.</h2><p>Good tools should be clear about what they do—and what they don’t.</p></div>
+        <div className="apr-faq-list" data-reveal="right">
           {questions.map(([question, answer], index) => (
             <article className={`apr-faq-item ${openQuestion === index ? 'is-open' : ''}`} key={question}>
               <button onClick={() => setOpenQuestion(openQuestion === index ? null : index)} aria-expanded={openQuestion === index} data-testid={`button-landing-question-${index + 1}`}>
@@ -166,8 +191,8 @@ export default function LandingPage() {
 
       <section className="apr-cta">
         <div className="apr-final-orbit" />
-        <div className="apr-cta-copy"><span className="apr-index">YOUR NEXT GOOD IDEA</span><h2>Give it a little<br /><em>room to happen.</em></h2><p>Start a workspace for the ideas you want to take somewhere.</p><div className="apr-hero-actions"><Link href="/register" className="apr-primary apr-button-light" data-testid="link-landing-register-bottom">Create your workspace <ArrowRight size={17} /></Link><Link href="/login" className="apr-final-login" data-testid="link-landing-login-bottom">Already have one? Sign in</Link></div></div>
-        <div className="apr-final-aside"><CircleHelp size={17} /><span>Take your time.<br />Your work stays yours.</span></div>
+        <div className="apr-cta-copy" data-reveal="left"><span className="apr-index">YOUR NEXT GOOD IDEA</span><h2>Give it a little<br /><em>room to happen.</em></h2><p>Start a workspace for the ideas you want to take somewhere.</p><div className="apr-hero-actions"><Link href="/register" className="apr-primary apr-button-light" data-testid="link-landing-register-bottom">Create your workspace <ArrowRight size={17} /></Link><Link href="/login" className="apr-final-login" data-testid="link-landing-login-bottom">Already have one? Sign in</Link></div></div>
+        <div className="apr-final-aside" data-reveal="right"><CircleHelp size={17} /><span>Take your time.<br />Your work stays yours.</span></div>
       </section>
 
       <footer className="apr-footer apr-container">
